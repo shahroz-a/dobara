@@ -1,6 +1,7 @@
 import type { Entry, Heard, Targets } from './domain'
+import type { Language } from './protocol'
 
-/** Everything here is made up, so the screens can be tried before Sarvam is connected. */
+/** Everything here is made up, so the screens have a week to show and work without a server. */
 export const TARGETS: Targets = { money: 4000, gym: 4, home: 2 }
 export const TODAY = 3 // Thursday
 
@@ -15,7 +16,6 @@ export const WEEK: Entry[] = [
 
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-export type Language = 'hinglish' | 'hindi'
 type Said = Record<Language, string>
 
 export interface Line {

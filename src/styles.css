@@ -100,6 +100,8 @@ section { padding-top: 22px }
 .word.in { opacity: 1 }
 .app .word { color: #000 }
 .word.kept, .past .word { color: #000 }
+.said .problem { margin-bottom: auto }
+.problem .choices { display: flex; gap: 8px; padding-top: 20px }
 .talk .list { padding-bottom: 20px }
 .talk .row { animation: settle .4s cubic-bezier(.22, 1, .36, 1) backwards }
 @keyframes settle { from { opacity: 0; transform: translateY(8px) } }
