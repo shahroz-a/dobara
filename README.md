@@ -47,12 +47,9 @@ With a real key, put `SARVAM_API_KEY=...` alone in `.dev.vars`. Git ignores that
 
 ## Put it online
 
-Every push to `main` tests, builds and deploys. It needs two repository secrets, under Settings, Secrets and variables, Actions:
+It runs at https://resolution.shahroz.workers.dev. Cloudflare builds and deploys every push to `main`.
 
-- `CLOUDFLARE_API_TOKEN`: a token made from Cloudflare's "Edit Cloudflare Workers" template
-- `SARVAM_API_KEY`: from the Sarvam dashboard
-
-`CLOUDFLARE_ACCOUNT_ID` is only needed when the token reaches more than one account. `VOICE_MODEL` and `VOICE_SPEAKER` can be set on the Worker to use another voice.
+To run your own, import the repository in Cloudflare under Workers & Pages, keep the suggested commands, and add `SARVAM_API_KEY` as a secret in the Worker's settings. `VOICE_MODEL` and `VOICE_SPEAKER` can be added there to use another voice.
 
 ## How it fits together
 
