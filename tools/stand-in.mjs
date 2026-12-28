@@ -23,6 +23,7 @@ function tones(seconds) {
   return b
 }
 
+let tries = 0
 createServer(async (req, res) => {
   const chunks = []
   for await (const c of req) chunks.push(c)
@@ -34,7 +35,12 @@ createServer(async (req, res) => {
     return json({ transcript: words.join(' '), language_code: 'te-IN', words: words.map((text, i) => ({ text, start: (i * sec) / words.length, end: ((i + 0.85) * sec) / words.length })) })
   }
   if (req.url === '/text-to-speech') return json({ audios: [tones(JSON.parse(body).text.length > 60 ? 9 : 2).toString('base64')] })
-  if (req.url === '/v2/systemone') return json({ answers: { same: { noul: 0.9 } } })
+  // Every other try misses its last word, so both answers can be seen.
+  if (req.url === '/v2/systemone') {
+    const ids = Object.keys(JSON.parse(body).questions), miss = tries++ % 2 === 0
+    return json({ answers: Object.fromEntries(ids.map((id, i) => [id, { type: 'noul', noul: miss && (id === 'same' || i === ids.length - 1) ? 0.1 : 0.9 }])) })
+  }
+  if (req.url === '/transliterate') return json({ transliterated_text: 'tvaralo' })
   if (req.url === '/v1/chat/completions') {
     const name = JSON.parse(body).response_format.json_schema?.name
     const out = { lines: { lines }, replies: { replies }, reply: replies[2] }[name]

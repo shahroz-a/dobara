@@ -25,6 +25,12 @@ export const languageName = (code: string) => LANGUAGES[code] ?? 'their language
 const SPOKEN = ['hi-IN', 'bn-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od-IN', 'pa-IN', 'ta-IN', 'te-IN', 'gu-IN', 'en-IN']
 export const canSpeak = (code: string) => SPOKEN.includes(code)
 
+/** Languages with a sample to try. */
+export const SAMPLED = SPOKEN.filter((code) => code !== 'en-IN')
+
+/** How a try went: whether they'd understand, which words of the reply didn't come through, and what was heard in Latin letters. */
+export interface Check { ok: boolean; missed: number[]; heard: string }
+
 /** Longest note we take, and the longest piece Sarvam takes in one go. */
 export const MAX_SECONDS = 120
 export const PIECE_SECONDS = 28

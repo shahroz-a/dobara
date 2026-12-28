@@ -9,14 +9,22 @@ export interface Env extends SarvamEnv {
   CALLS_PER_PERSON: string
 }
 
-/** The sample a visitor can try. Bulbul reads it; it is nobody's real voice note, and the app says so. */
-const SAMPLE = {
-  language: 'te-IN',
-  text: 'కన్నా, ఎలా ఉన్నావు? అన్నం తిన్నావా? పండక్కి ఇంటికి ఎప్పుడు వస్తున్నావు? నీకు ఇష్టమైన పులిహోర చేస్తాను. జాగ్రత్తగా ఉండు.',
+/** Samples a visitor can try. Bulbul reads them; they are nobody's real voice notes, and the app says so. */
+const SAMPLES: Record<string, string> = {
+  'hi-IN': 'बेटा, कैसे हो? खाना खाया? दिवाली पर घर कब आ रहे हो? तुम्हारी पसंद की खीर बनाऊँगी। अपना ध्यान रखना।',
+  'bn-IN': 'সোনা, কেমন আছ? ভাত খেয়েছ? পুজোয় বাড়ি কবে আসছ? তোমার জন্য পায়েস বানাব। সাবধানে থেকো।',
+  'kn-IN': 'ಕಂದಾ, ಹೇಗಿದ್ದೀಯಾ? ಊಟ ಆಯ್ತಾ? ಹಬ್ಬಕ್ಕೆ ಮನೆಗೆ ಯಾವಾಗ ಬರ್ತೀಯಾ? ನಿನಗೆ ಇಷ್ಟವಾದ ಹೋಳಿಗೆ ಮಾಡ್ತೀನಿ. ಹುಷಾರಾಗಿರು.',
+  'ml-IN': 'മോനേ, സുഖമാണോ? ഭക്ഷണം കഴിച്ചോ? ഓണത്തിന് വീട്ടിൽ എപ്പോഴാ വരുന്നത്? നിനക്ക് ഇഷ്ടമുള്ള പായസം ഉണ്ടാക്കാം. നന്നായി ഇരിക്കണേ.',
+  'mr-IN': 'बाळा, कसा आहेस? जेवलास का? गणपतीला घरी कधी येतोस? तुझ्या आवडीचे मोदक करते. काळजी घे.',
+  'od-IN': 'ପୁଅ, କେମିତି ଅଛୁ? ଖାଇଲୁ କି? ରଜରେ ଘରକୁ କେବେ ଆସୁଛୁ? ତୋ ପାଇଁ ପୋଡ଼ପିଠା କରିବି। ଭଲରେ ରହିବୁ।',
+  'pa-IN': 'ਪੁੱਤ, ਕੀ ਹਾਲ ਹੈ? ਰੋਟੀ ਖਾ ਲਈ? ਲੋਹੜੀ ਤੇ ਘਰ ਕਦੋਂ ਆ ਰਿਹਾ ਹੈਂ? ਤੇਰੇ ਲਈ ਸਾਗ ਬਣਾਵਾਂਗੀ। ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖੀਂ।',
+  'ta-IN': 'கண்ணா, எப்படி இருக்க? சாப்பிட்டியா? பொங்கலுக்கு வீட்டுக்கு எப்போ வர்ற? உனக்குப் பிடிச்ச பாயசம் செய்யறேன். உடம்ப பாத்துக்கோ.',
+  'te-IN': 'కన్నా, ఎలా ఉన్నావు? అన్నం తిన్నావా? పండక్కి ఇంటికి ఎప్పుడు వస్తున్నావు? నీకు ఇష్టమైన పులిహోర చేస్తాను. జాగ్రత్తగా ఉండు.',
+  'gu-IN': 'બેટા, કેમ છે? જમી લીધું? ઉત્તરાયણ પર ઘરે ક્યારે આવે છે? તને ભાવતું ઊંધિયું બનાવીશ. તારું ધ્યાન રાખજે.',
 }
 
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
-const language = (v: unknown) => { if (typeof v !== 'string' || !(v in LANGUAGES)) throw new Bad('language'); return v }
+const language = (v: unknown) => { if (typeof v !== 'string' || !Object.hasOwn(LANGUAGES, v)) throw new Bad('language'); return v }
 class Bad extends Error {}
 
 export default {
@@ -54,7 +62,7 @@ export default {
         }
         case '/api/check': {
           const b = await request.json<{ language?: unknown; meant?: unknown; said?: unknown }>()
-          return Response.json({ understood: await sarvam.understood(LANGUAGES[language(b.language)], str(b.meant, 300), str(b.said, 300)) })
+          return Response.json(await sarvam.understood(language(b.language), str(b.meant, 300), str(b.said, 300)))
         }
         case '/api/say': {
           const b = await request.json<{ language?: unknown; text?: unknown }>()
@@ -63,7 +71,11 @@ export default {
           if (!text || !canSpeak(code)) throw new Bad('text')
           return sound(await sarvam.speak(text, code))
         }
-        case '/api/sample': return sound(await sarvam.speak(SAMPLE.text, SAMPLE.language), { 'x-language': SAMPLE.language })
+        case '/api/sample': {
+          const code = url.searchParams.get('language') ?? ''
+          if (!Object.hasOwn(SAMPLES, code)) throw new Bad('language')
+          return sound(await sarvam.speak(SAMPLES[code], code))
+        }
         default: return problem(404, 'wrong')
       }
     } catch (e) {
@@ -76,7 +88,7 @@ export default {
 } satisfies ExportedHandler<Env>
 
 const problem = (status: number, reason: string) => Response.json({ reason }, { status })
-const sound = (wav: Uint8Array, headers = {}) => new Response(wav, { headers: { 'content-type': 'audio/wav', ...headers } })
+const sound = (wav: Uint8Array) => new Response(wav, { headers: { 'content-type': 'audio/wav' } })
 
 /** Counts calls per day, in total and per address, so the credits can't be drained. */
 export class Meter extends DurableObject<Env> {

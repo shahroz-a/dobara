@@ -20,16 +20,19 @@ For each unit:
   roman: how it sounds in simple Latin letters, the way people type it on WhatsApp. No accents or symbols.
   meaning: what it means here, in at most 5 plain English words. For names say what it is, like "a name" or "Shahroz, a name".
 english: the whole line in natural English, keeping the warmth.
+Answer as JSON: {"lines":[{"english":"","units":[{"from":0,"to":0,"roman":"","meaning":""}]}]}
 ${SAFE}`
 
 export const repliesPrompt = (language: string) => `A family member sent the voice note below in ${languageName(language)}. Write 3 replies the listener could say back.
 Each is one short spoken sentence, at most 8 words, warm, in everyday ${languageName(language)} that a learner can say, using the respect the note calls for. Answer something the note really says or asks. Make the three different: one that answers, one that asks something back, one that is simply loving.
 text: in the language's own script. roman: the same in simple Latin letters, no accents. english: the meaning.
+Answer as JSON: {"replies":[{"text":"","roman":"","english":""}]}
 ${SAFE}`
 
 export const replyPrompt = (language: string) => `Someone wants to say something to their family in ${languageName(language)}. You get the voice note they are answering and what they want to say, in any language.
 Turn it into one short spoken sentence in everyday ${languageName(language)}, as a learner would say it to an older relative. Keep their meaning, add nothing.
 text: in the language's own script. roman: the same in simple Latin letters, no accents. english: the meaning.
+Answer as JSON: {"text":"","roman":"","english":""}
 ${SAFE}`
 
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '')

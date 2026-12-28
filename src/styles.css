@@ -60,6 +60,7 @@ header { position: sticky; top: 0; z-index: 1; display: flex; align-items: cente
 .round { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fill); font-weight: 600 }
 .round.dark { background: #000; color: #fff }
 .pick { position: relative; min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-weight: 600 }
+.plain.pick { width: fit-content; gap: 6px; margin-left: -12px }
 .pick select { position: absolute; inset: 0; opacity: 0; cursor: pointer }
 .pick:focus-within { outline: 2px solid #0088ff; border-radius: 22px }
 
@@ -99,6 +100,8 @@ section + .plain { margin-top: 32px }
 .say { display: flex; flex-direction: column; justify-content: center; gap: 8px }
 .say .keys { padding-top: 20px }
 .say .key { flex: none; min-width: 112px }
+/* A word of the reply that didn't come through. */
+.fix { display: inline; padding: 2px 6px; margin: 0 -2px; border-radius: 10px; background: var(--fill); font: inherit; letter-spacing: inherit }
 .result { min-height: 96px; padding-top: 28px }
 .result h2 + .note { padding-top: 4px }
 footer.actions { padding: 0 0 var(--bottom); min-height: calc(106px + var(--bottom)) }

@@ -67,33 +67,33 @@ export function wav(samples: Float32Array): ArrayBuffer {
   return buffer
 }
 
+/** A piece of a recording as its own sound. Phones are slow and loose at jumping inside a file; a piece starts and ends exactly. */
+export function cut(recording: ArrayBuffer, from: number, to: number): Blob {
+  const all = new Int16Array(recording, 44)
+  const piece = Float32Array.from(all.subarray(Math.max(0, Math.round(from * RATE)), Math.round(to * RATE)), (s) => s / 32767)
+  // Ten milliseconds in and out, so the cut doesn't click.
+  const edge = Math.min(RATE / 100, piece.length / 2)
+  for (let i = 0; i < edge; i++) { piece[i] *= i / edge; piece[piece.length - 1 - i] *= i / edge }
+  return new Blob([wav(piece)], { type: 'audio/wav' })
+}
+
 /** One sound at a time, in the whole app. */
 export class Player {
   private el = new Audio()
-  private loaded?: ArrayBuffer | Blob
   private frame = 0
   private stopped?: () => void
 
-  load(sound: ArrayBuffer | Blob) {
-    if (this.loaded === sound) return
-    this.stop()
-    if (this.el.src) URL.revokeObjectURL(this.el.src)
-    this.loaded = sound
-    this.el.src = URL.createObjectURL(sound instanceof Blob ? sound : new Blob([sound], { type: 'audio/wav' }))
-  }
-
-  /** Plays from one second to another. A slower rate keeps the pitch, so it still sounds like them. */
-  play(from: number, to: number, rate: number, time: (at: number) => void, done: () => void) {
+  /** A slower rate keeps the pitch, so it still sounds like them. */
+  play(sound: Blob, rate = 1, time?: (at: number) => void, done: () => void = () => {}) {
     this.stop()
     this.stopped = done
-    this.el.currentTime = from
-    this.el.playbackRate = rate
-    const tick = () => {
-      if (this.el.ended || this.el.currentTime >= to) return this.stop()
-      time(this.el.currentTime)
-      this.frame = requestAnimationFrame(tick)
-    }
-    this.el.play().then(() => { if (this.stopped === done) this.frame = requestAnimationFrame(tick) }, () => { if (this.stopped === done) this.stop() })
+    if (this.el.src) URL.revokeObjectURL(this.el.src)
+    this.el.src = URL.createObjectURL(sound)
+    // Setting a source puts the rate back to its default, so both are set.
+    this.el.defaultPlaybackRate = this.el.playbackRate = rate
+    this.el.onended = () => this.stop()
+    const tick = () => { time?.(this.el.currentTime); this.frame = requestAnimationFrame(tick) }
+    this.el.play().then(() => { if (time && this.stopped === done) tick() }, () => { if (this.stopped === done) this.stop() })
   }
 
   stop() {
@@ -112,7 +112,7 @@ export async function record(): Promise<Recording> {
   player.stop()
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
   // m4a plays everywhere, WhatsApp included.
-  const type = ['audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported(t))
+  const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported(t))
   const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
   const chunks: Blob[] = []
   recorder.ondataavailable = (e) => chunks.push(e.data)

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }))
 const { default: worker, Meter } = await import('./index')
+const { SAMPLED } = await import('../src/types')
 
 const meter = () => {
   const kept = new Map()
@@ -19,7 +20,8 @@ beforeEach(() => {
     const body = init.body instanceof FormData ? init.body : JSON.parse(init.body as string)
     sent.push({ url, body })
     if (url.endsWith('/speech-to-text')) return Response.json({ transcript: 'అన్నం', language_code: 'te-IN', words: [{ text: 'అన్నం', start: 0.1, end: 0.5 }] })
-    if (url.endsWith('/v2/systemone')) return Response.json({ answers: { same: { noul: 0.8 } } })
+    if (url.endsWith('/v2/systemone')) return Response.json({ answers: { same: { noul: body.state.heard === 'క' ? 0.2 : 0.8 }, word0: { noul: 0.9 }, word1: { noul: 0.1 } } })
+    if (url.endsWith('/transliterate')) return Response.json({ transliterated_text: 'ka' })
     if (url.endsWith('/text-to-speech')) return Response.json({ audios: [btoa('RIFF')] })
     const name = body.response_format.json_schema?.name
     return Response.json({ choices: [{ message: { content: JSON.stringify(name === 'replies' ? { replies: [{ text: 'అవును', roman: 'avunu', english: 'yes' }] } : { lines: [{ english: 'Rice', units: [{ from: 0, to: 0, roman: 'annam', meaning: 'rice' }] }] }) } }] })
@@ -38,8 +40,33 @@ it('teaches the words and offers replies', async () => {
   expect(await res.json()).toEqual({ lines: [{ english: 'Rice', units: [{ from: 0, to: 0, roman: 'annam', meaning: 'rice' }] }], replies: [{ text: 'అవును', roman: 'avunu', english: 'yes' }] })
 })
 it('checks a try and says a line', async () => {
-  expect(await (await call('/api/check', { language: 'te-IN', meant: 'a', said: 'a' })).json()).toEqual({ understood: 0.8 })
+  expect(await (await call('/api/check', { language: 'te-IN', meant: 'a b', said: 'a' })).json()).toEqual({ ok: true, missed: [], heard: 'a' })
   expect((await call('/api/say', { language: 'te-IN', text: 'a' })).headers.get('content-type')).toBe('audio/wav')
+})
+it('says which word to fix, and what was heard in Latin letters', async () => {
+  expect(await (await call('/api/check', { language: 'te-IN', meant: 'క ఖ', said: 'క' })).json()).toEqual({ ok: false, missed: [1], heard: 'ka' })
+  expect(Object.keys(sent[0].body.questions)).toEqual(['same', 'word0', 'word1'])
+  // Urdu can't be spelled out, so what was heard stays as it is.
+  expect(await (await call('/api/check', { language: 'ur-IN', meant: 'x y', said: 'క' })).json()).toMatchObject({ heard: 'క' })
+})
+it('has a sample in ten languages', async () => {
+  const e = env({ CALLS_PER_DAY: '50', CALLS_PER_PERSON: '50' })
+  expect(SAMPLED).toHaveLength(10)
+  for (const code of SAMPLED) expect((await call(`/api/sample?language=${code}`, {}, e)).status).toBe(200)
+  expect((await call('/api/sample?language=constructor', {}, e)).status).toBe(400)
+})
+it('tries again when Sarvam is busy, and keeps the words when one part of a note is lost', async () => {
+  const usual = globalThis.fetch
+  let busy = 1
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (busy-- > 0 ? new Response('busy', { status: 429 }) : usual(url, init)))
+  expect((await call('/api/say', { language: 'te-IN', text: 'a' })).status).toBe(200)
+
+  const words = Array.from({ length: 60 }, (_, i) => ({ text: `w${i}`, start: i, end: i + 0.5 }))
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (String(init.body).includes('0: w0\\n') ? new Response('bad', { status: 400 }) : usual(url, init)))
+  const { lines } = await (await call('/api/teach', { language: 'te-IN', words })).json() as { lines: { units: unknown[] }[] }
+  expect(lines.flatMap((l) => l.units)).toHaveLength(60)
+  vi.stubGlobal('fetch', async () => new Response('bad', { status: 400 }))
+  expect((await call('/api/teach', { language: 'te-IN', words })).status).toBe(502)
 })
 it('turns away other sites, bad input, no key, and too many calls', async () => {
   expect((await call('/api/say', {}, env(), 'https://other.test')).status).toBe(403)

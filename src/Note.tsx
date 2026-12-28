@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { player } from './audio'
+import { cut, player } from './audio'
 import { phrase, why } from './api'
 import { Back, Pause, Play } from './icons'
 import type { Note } from './store'
@@ -25,7 +25,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
   const stopped = useRef(0)
   const playing = at !== undefined && !picked
 
-  useEffect(() => { player.load(note.audio); return () => player.stop() }, [note.audio])
+  useEffect(() => () => player.stop(), [note.audio])
 
   const { words } = note
   const span = (u: Unit): [number, number] => {
@@ -37,14 +37,14 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
   const hearUnit = (u: Unit, rate = 1) => {
     setPicked(u)
     const [a, b] = span(u)
-    player.play(a, b, rate, () => {}, () => {})
+    player.play(cut(note.audio, a, b), rate)
   }
   const toggle = () => {
     if (playing) return player.stop()
     setPicked(undefined)
     const from = stopped.current < note.seconds - 0.3 ? stopped.current : 0
     setAt(from)
-    player.play(from, note.seconds, slow ? 0.7 : 1, (t) => { stopped.current = t; setAt(t) }, () => {
+    player.play(cut(note.audio, from, note.seconds), slow ? 0.7 : 1, (t) => { stopped.current = from + t; setAt(from + t) }, () => {
       setAt((t) => { if (t !== undefined && t > note.seconds - 0.3) stopped.current = 0; return undefined })
     })
   }

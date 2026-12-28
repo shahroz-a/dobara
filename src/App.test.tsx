@@ -2,12 +2,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const played: number[][] = []
+const played: (number | undefined)[][] = []
 let next: () => Promise<{ stop: () => Promise<Blob>; cancel: () => void }>
 vi.mock('./audio', async (real) => ({
   ...(await real<object>()),
   decode: async (b: Blob) => { if (b.type === 'text/plain') throw new Error(); return new Float32Array(16000 * 3) },
-  player: { load: () => {}, play: (...a: number[]) => { played.push(a.slice(0, 3)) }, stop: () => {} },
+  cut: (_: ArrayBuffer, from: number, to: number) => ({ from, to }),
+  player: { play: (piece: { from: number; to: number }, rate?: number) => { played.push([piece.from, piece.to, rate]) }, stop: () => {} },
   record: () => next(),
 }))
 const { App, howTo } = await import('./App')
@@ -24,8 +25,8 @@ beforeEach(() => {
   answers = {
     '/api/hear': () => Response.json({ language: 'te-IN', words: [{ text: 'అన్నం', start: 0.5, end: 1 }, { text: 'తిన్నావా', start: 1.02, end: 1.6 }] }),
     '/api/teach': () => Response.json(lesson),
-    '/api/say': () => new Response(new Blob(['a'])),
-    '/api/check': () => Response.json({ understood: 0.9 }),
+    '/api/say': () => new Response('a'),
+    '/api/check': () => Response.json({ ok: true, missed: [], heard: '' }),
     '/api/phrase': () => Response.json({ text: 'వస్తాను', roman: 'vastanu', english: 'I will come' }),
   }
   vi.stubGlobal('fetch', async (url: string) => answers[url.split('?')[0]]())
@@ -71,15 +72,33 @@ it('practises a reply and shares your own voice', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Send it' }))
   await vi.waitFor(() => expect(share.mock.calls[0][0].files[0].name).toBe('reply.m4a'))
 })
-it('shows what it heard when a try misses', async () => {
-  answers['/api/check'] = () => Response.json({ understood: 0.2 })
+it('shows what it heard and the word to fix when a try misses', async () => {
+  answers['/api/check'] = () => Response.json({ ok: false, missed: [0], heard: 'vasta' })
   await add()
   fireEvent.change(await screen.findByLabelText(/Something else/), { target: { value: 'coming soon' } })
   fireEvent.click(screen.getByRole('button', { name: 'Say this' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Say it' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Done' }))
   await screen.findByText('Not quite yet')
+  screen.getByText(/It sounded like “vasta”/)
+  fireEvent.click(screen.getByRole('button', { name: 'vastanu' }))
+  await vi.waitFor(() => expect(played.at(-1)![2]).toBe(0.8))
   screen.getByRole('button', { name: 'Say it again' })
+})
+it('offers a sample in a language you pick, until there is a real note', async () => {
+  const asked: string[] = []
+  answers['/api/sample'] = () => new Response('a', { headers: { 'content-type': 'audio/wav' } })
+  vi.stubGlobal('fetch', async (url: string) => { asked.push(url); return answers[url.split('?')[0]]() })
+  render(<App />)
+  fireEvent.change(await screen.findByLabelText('Try a sample'), { target: { value: 'ta-IN' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
+  await screen.findByText(/Sample, a computer voice/)
+  expect(asked.slice(0, 2)).toEqual(['/api/sample?language=ta-IN', '/api/hear?language=ta-IN'])
+  screen.getByLabelText('Try a sample')
+  fireEvent.change(screen.getByLabelText('Choose a voice note'), { target: { files: [new File(['x'], 'note.opus')] } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
+  await screen.findByText('Voice notes')
+  expect(screen.queryByLabelText('Try a sample')).toBeNull()
 })
 it('says plainly what went wrong', async () => {
   answers['/api/hear'] = () => Response.json({ reason: 'off' }, { status: 503 })

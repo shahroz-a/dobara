@@ -1,5 +1,5 @@
 import { pieces, wav } from './audio'
-import type { Heard, Lesson, Reply } from './types'
+import type { Check, Heard, Lesson, Reply } from './types'
 
 const WORDS: Record<string, string> = {
   off: 'The voice service isn’t connected yet.',
@@ -36,7 +36,7 @@ export async function hear(samples: Float32Array, language?: string): Promise<He
 
 export const teach = (heard: Heard) => json<Lesson>('/api/teach', heard)
 export const phrase = (language: string, note: string, want: string) => json<Reply>('/api/phrase', { language, note, want })
-export const check = (language: string, meant: string, said: string) => json<{ understood: number }>('/api/check', { language, meant, said }).then((r) => r.understood >= 0.6)
+export const check = (language: string, meant: string, said: string) => json<Check>('/api/check', { language, meant, said })
 
 const said = new Map<string, Promise<Blob>>()
 export function say(language: string, text: string) {
@@ -49,4 +49,4 @@ export function say(language: string, text: string) {
   return said.get(key)!
 }
 
-export const sample = async () => (await post('/api/sample')).blob()
+export const sample = async (language: string) => (await post(`/api/sample?language=${language}`)).blob()

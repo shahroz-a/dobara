@@ -1,4 +1,4 @@
-import type { Heard, Lesson, Reply, Word } from '../src/types'
+import { LANGUAGES, canSpeak, type Check, type Heard, type Lesson, type Reply, type Word } from '../src/types'
 import { LINES_SCHEMA, REPLIES_SCHEMA, REPLY_SCHEMA, linesPrompt, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift } from './learn'
 
 export interface SarvamEnv {
@@ -15,13 +15,19 @@ export class SarvamError extends Error {
 export class Sarvam {
   constructor(private env: SarvamEnv) {}
 
-  private async post(path: string, body: BodyInit, ms: number) {
+  /** Sarvam asks callers to wait and try again when it is busy, so a crowded moment doesn't reach the person. */
+  private async post(path: string, body: BodyInit, ms: number, waits = [500, 1500]): Promise<Response> {
     const res = await fetch((this.env.SARVAM_URL || 'https://api.sarvam.ai') + path, {
       method: 'POST', body, signal: AbortSignal.timeout(ms),
       headers: { 'api-subscription-key': this.env.SARVAM_API_KEY!, ...(typeof body === 'string' && { 'content-type': 'application/json' }) },
     })
-    if (!res.ok) throw new SarvamError(res.status, `Sarvam ${path} answered ${res.status}: ${(await res.text()).slice(0, 300)}`)
-    return res
+    if (res.ok) return res
+    const why = (await res.text()).slice(0, 300)
+    if (waits.length && [429, 500, 503].includes(res.status)) {
+      await new Promise((go) => setTimeout(go, waits[0]))
+      return this.post(path, body, ms, waits.slice(1))
+    }
+    throw new SarvamError(res.status, `Sarvam ${path} answered ${res.status}: ${why}`)
   }
 
   /** Saaras: the words, and when each one was said. */
@@ -55,15 +61,20 @@ export class Sarvam {
   /** Sarvam 105B: what each word means here, and what you could say back. */
   async teach({ language, words }: Heard): Promise<Lesson> {
     const note = words.map((w) => w.text).join(' ')
+    const lost: unknown[] = []
+    const all = parts(words)
     const [lines, replies] = await Promise.all([
-      Promise.all(parts(words).map(async ([a, b]) => {
+      Promise.all(all.map(async ([a, b]) => {
         const some = words.slice(a, b).map((w) => w.text)
-        const out = await this.ask(linesPrompt(language), some.map((w, i) => `${i}: ${w}`).join('\n'), 'lines', LINES_SCHEMA, 4096)
+        const out = await this.ask(linesPrompt(language), some.map((w, i) => `${i}: ${w}`).join('\n'), 'lines', LINES_SCHEMA, 4096).catch((e) => { lost.push(e); return { lines: [] } })
         return shift(readLines(out.lines, some), a)
       })),
       // The note is still worth learning from if no reply comes.
       this.ask(repliesPrompt(language), note, 'replies', REPLIES_SCHEMA, 700).then((r) => readReplies(r.replies)).catch((e) => { console.error(String(e)); return [] }),
     ])
+    // One lost part of a long note can still be heard and tapped, just without its meaning.
+    if (lost.length === all.length) throw lost[0]
+    lost.forEach((e) => console.error(String(e)))
     return { lines: lines.flat(), replies }
   }
 
@@ -73,19 +84,33 @@ export class Sarvam {
     return reply
   }
 
-  /** Prism: would the family understand what you said? A probability, not a mark out of ten. */
-  async understood(language: string, meant: string, said: string): Promise<number> {
+  /** Prism: would the family understand what you said, and which words didn't come through? Probabilities, not marks out of ten. */
+  async understood(code: string, meant: string, said: string): Promise<Check> {
+    const words = meant.split(' ').slice(0, 30)
+    const question = (instructions: string, yes: string, no: string) => ({ type: 'noul', instructions, criteria: { true: yes, false: no } })
     const res = await this.post('/v2/systemone', JSON.stringify({
       model: 'sarvam-prism',
-      state: { language, meant_to_say: meant, heard: said },
-      questions: { same: {
-        type: 'noul',
-        instructions: 'A learner tried to say a sentence. From what was heard, would a family member understand the same meaning?',
-        criteria: { true: 'The meaning comes through, small slips and spelling aside', false: 'Words that carry the meaning are missing or changed' },
-      } },
+      state: { language: LANGUAGES[code], meant_to_say: meant, heard: said },
+      questions: {
+        same: question('A learner tried to say a sentence. From what was heard, would a family member understand the same meaning?',
+          'The meaning comes through, small slips and spelling aside', 'Words that carry the meaning are missing or changed'),
+        ...Object.fromEntries(words.map((w, i) => [`word${i}`, question(`Word ${i + 1} of the sentence is "${w}". Is it in what was heard?`,
+          'It is there, allowing for accent, spelling and how words join', 'It is missing, or a different word was said')])),
+      },
     }), 10000)
-    const { answers } = await res.json<{ answers: { same?: { noul?: number } } }>()
-    return answers.same?.noul ?? 0
+    const { answers } = await res.json<{ answers: Record<string, { noul?: number } | undefined> }>()
+    const sure = (id: string) => answers[id]?.noul ?? 0
+    const ok = sure('same') >= 0.6
+    return { ok, missed: ok ? [] : words.flatMap((_, i) => (sure(`word${i}`) < 0.5 ? i : [])), heard: ok ? said : await this.latin(said, code) }
+  }
+
+  /** What was heard, in letters the learner can read. In a language this can't spell out, it stays in its script. */
+  private async latin(text: string, code: string): Promise<string> {
+    if (!canSpeak(code) || code === 'en-IN') return text
+    try {
+      const res = await this.post('/transliterate', JSON.stringify({ input: text, source_language_code: code, target_language_code: 'en-IN' }), 10000, [])
+      return (await res.json<{ transliterated_text?: string }>()).transliterated_text || text
+    } catch (e) { console.error(String(e)); return text }
   }
 
   /** Bulbul: how it should sound. */

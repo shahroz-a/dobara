@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { hear, Problem, sample, teach, why } from './api'
-import { decode, player, record, seconds, wav, type Recording } from './audio'
-import { Next } from './icons'
+import { cut, decode, player, record, seconds, wav, type Recording } from './audio'
+import { Down, Next } from './icons'
 import { NoteScreen } from './Note'
 import { SayScreen } from './Say'
 import { all, remove, save, type Note } from './store'
-import { MAX_SECONDS, languageName, type Reply, type Unit } from './types'
+import { MAX_SECONDS, SAMPLED, languageName, type Reply, type Unit } from './types'
 
 /** Where you are lives in the browser's history, so the phone's own back gesture works. */
 type Place = { note?: number; reply?: Reply }
@@ -110,17 +110,23 @@ export function App() {
           ) : (
             <>
               <label className="main">Choose a voice note
-                <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac,video/mp4" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void learn(() => f) }} />
+                <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void learn(() => f) }} />
               </label>
               <button className="main quiet" onClick={start}>Record one</button>
             </>
           )}
           {problem && <p className="note" role="alert">{problem}</p>}
         </div>
-        {!recordingNow && !notes.length && (
+        {!recordingNow && notes.every((n) => n.sample) && (
           <section>
-            <p className="note">{howTo(navigator.userAgent)}</p>
-            <button className="plain" onClick={() => learn(sample, { sample: true })}>Try a sample in Telugu</button>
+            {!notes.length && <p className="note">{howTo(navigator.userAgent)}</p>}
+            <label className="plain pick">Try a sample
+              <select aria-label="Try a sample" value="" onChange={(e) => { const code = e.target.value; void learn(() => sample(code), { sample: true, language: code }) }}>
+                <option value="" disabled>Choose a language</option>
+                {SAMPLED.map((code) => <option key={code} value={code}>{languageName(code)}</option>)}
+              </select>
+              <Down size={16} />
+            </label>
           </section>
         )}
         {notes.length > 0 && (
@@ -152,8 +158,7 @@ function Kept({ note, unit }: { note: Note; unit: Unit }) {
   const [open, setOpen] = useState(false)
   const hear = () => {
     setOpen(true)
-    player.load(note.audio)
-    player.play(note.words[unit.from].start, note.words[unit.to].end + 0.08, 1, () => {}, () => {})
+    player.play(cut(note.audio, Math.max(0, note.words[unit.from].start - 0.06), note.words[unit.to].end + 0.1))
   }
   return <li><button className="row" onClick={hear}><span>{unit.roman}</span>{open && unit.meaning && <span className="note">{unit.meaning}</span>}</button></li>
 }

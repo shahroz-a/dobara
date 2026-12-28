@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { check, hear, say, why, Problem } from './api'
 import { decode, player, record, type Recording } from './audio'
 import { Back } from './icons'
-import { canSpeak, type Reply } from './types'
+import { canSpeak, type Check, type Reply } from './types'
 
-type State = { at: 'ready' | 'recording' | 'checking' } | { at: 'done'; ok: boolean; heard: string; take: Blob } | { at: 'problem'; words: string }
+type State = { at: 'ready' | 'recording' | 'checking' } | { at: 'done'; result: Check; take: Blob } | { at: 'problem'; words: string }
 
 /** Practise one line, see whether they'd understand it, then send it in your own voice. */
 export function SayScreen({ reply, language, back }: { reply: Reply; language: string; back: () => void }) {
@@ -19,7 +19,8 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
     return () => { here = false; recording.current?.cancel(); player.stop() }
   }, [language, reply.text, speaks])
 
-  const listen = (rate: number) => { if (example) { player.load(example); player.play(0, Infinity, rate, () => {}, () => {}) } }
+  const listen = (rate: number) => { if (example) player.play(example, rate) }
+  const listenTo = (word: string) => void say(language, word).then((b) => player.play(b, 0.8), () => {})
   const start = async () => {
     try { recording.current = await record(); setState({ at: 'recording' }) } catch { setState({ at: 'problem', words: new Problem('mic').message }) }
   }
@@ -29,8 +30,7 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
     setState({ at: 'checking' })
     try {
       const { words } = await hear(await decode(take), language)
-      const heard = words.map((w) => w.text).join(' ')
-      setState({ at: 'done', ok: await check(language, reply.text, heard), heard, take })
+      setState({ at: 'done', result: await check(language, reply.text, words.map((w) => w.text).join(' ')), take })
     } catch (e) { setState({ at: 'problem', words: why(e) }) }
   }
   const send = async (take: Blob) => {
@@ -44,11 +44,16 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
   }
   const shares = Boolean(navigator.canShare)
 
+  const native = reply.text.split(' ')
+  const roman = reply.roman.split(' ')
+  // The two spellings line up word for word, or no word is pointed at.
+  const missed = state.at === 'done' && !state.result.ok && native.length === roman.length ? state.result.missed : []
+
   return (
     <div className="screen">
       <header><button className="round" onClick={back} aria-label="Back"><Back /></button></header>
       <main className="say">
-        <h1 lang={`${language}-Latn`}>{reply.roman}</h1>
+        <h1 lang={`${language}-Latn`}>{roman.map((w, i) => <Fragment key={i}>{missed.includes(i) && speaks ? <button className="fix" onClick={() => listenTo(native[i])}>{w}</button> : w}{' '}</Fragment>)}</h1>
         <p lang={language}>{reply.text}</p>
         <p className="note">{reply.english}</p>
         {speaks && (
@@ -58,7 +63,7 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
           </div>
         )}
         <div className="result" aria-live="polite">
-          {state.at === 'done' && <><h2>{state.ok ? 'They’d understand you' : 'Not quite yet'}</h2>{!state.ok && <p className="note">It sounded like <span lang={language}>{state.heard}</span></p>}</>}
+          {state.at === 'done' && <><h2>{state.result.ok ? 'They’d understand you' : 'Not quite yet'}</h2>{!state.result.ok && <p className="note">It sounded like “{state.result.heard}”.{missed.length > 0 && speaks && ' Tap a marked word to hear it.'}</p>}</>}
           {state.at === 'problem' && <p>{state.words}</p>}
         </div>
       </main>
@@ -67,8 +72,8 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
           : state.at === 'checking' ? <button className="main" disabled>Listening back</button>
           : state.at === 'done' ? (
             <>
-              <button className="main" onClick={() => (state.ok ? send(state.take) : start())}>{state.ok ? (shares ? 'Send it' : 'Save it') : 'Say it again'}</button>
-              <button className="plain" onClick={() => (state.ok ? start() : send(state.take))}>{state.ok ? 'Say it again' : shares ? 'Send it anyway' : 'Save it anyway'}</button>
+              <button className="main" onClick={() => (state.result.ok ? send(state.take) : start())}>{state.result.ok ? (shares ? 'Send it' : 'Save it') : 'Say it again'}</button>
+              <button className="plain" onClick={() => (state.result.ok ? start() : send(state.take))}>{state.result.ok ? 'Say it again' : shares ? 'Send it anyway' : 'Save it anyway'}</button>
             </>
           ) : <button className="main" onClick={start}>Say it</button>}
       </footer>
