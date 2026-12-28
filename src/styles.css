@@ -66,7 +66,7 @@ header { position: sticky; top: 0; z-index: 1; display: flex; align-items: cente
 /* Her words, set like lyrics: the one being said is dark, the rest wait. */
 .lines { display: grid; gap: 28px; padding: 20px 0 0 }
 .said { font-size: 1.647rem; line-height: 1.357; font-weight: 700; letter-spacing: -.015em }
-.said:lang(te), .said:lang(ml), .said:lang(ta), .said:lang(kn) { line-height: 1.5 }
+.said.script { line-height: 1.5 }
 .said button { display: inline; padding: 2px 5px; margin: 0 -5px; border-radius: 8px; font: inherit; text-align: left; transition: color .2s ease-out }
 .said button[aria-pressed=true] { background: var(--fill) }
 .lines.on .said button { color: rgba(60, 60, 67, .45) }
@@ -93,6 +93,7 @@ section + .plain { margin-top: 32px }
 .key { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 22px; background: var(--fill); font-weight: 600 }
 .key[aria-pressed=true] { background: #000; color: #fff }
 .bar { flex: 3; height: 4px; margin: 0 8px; border-radius: 2px; background: var(--line); overflow: hidden }
+.hint { flex: 3; padding: 0 4px }
 .bar i { display: block; height: 100%; background: #000; transform-origin: left }
 
 .say { display: flex; flex-direction: column; justify-content: center; gap: 8px }

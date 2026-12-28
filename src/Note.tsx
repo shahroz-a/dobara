@@ -77,7 +77,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
         <ol className={playing ? 'lines on' : 'lines'}>
           {note.lines.map((l, i) => (
             <li key={i} ref={i === line ? lineRef : undefined}>
-              <p className="said" lang={script ? note.language : `${note.language}-Latn`}>
+              <p className={script ? 'said script' : 'said'} lang={script ? note.language : `${note.language}-Latn`}>
                 {l.units.map((u) => (
                   <span key={u.from}><button
                     className={now !== undefined && now >= u.from && now <= u.to ? 'now' : undefined}
@@ -121,7 +121,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
         ) : (
           <div className="keys">
             <button className="round dark" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={20} /> : <Play size={20} />}</button>
-            <span className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${(at ?? stopped.current) / note.seconds})` }} /></span>
+            {!playing && !stopped.current ? <span className="hint note">Tap any word to hear it again</span> : <span className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${(at ?? stopped.current) / note.seconds})` }} /></span>}
             <button className="key" aria-pressed={slow} onClick={() => { player.stop(); setSlow(!slow) }}>Slow</button>
           </div>
         )}
