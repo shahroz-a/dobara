@@ -1,127 +1,166 @@
-import { useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { Accessory, Dock, type Tab } from './Dock'
-import { add, settle, toEntry, value, type Entry, type Heard } from './domain'
-import { Family } from './Family'
-import { call, hasVoice, type Call } from './live'
-import { Lock } from './Lock'
-import { Morning, open } from './Morning'
-import { Recap } from './Recap'
-import type { Language } from './protocol'
-import { DAYS, SHOT, TODAY, WEEK } from './sample'
-import { Shot } from './Shot'
-import { StatusBar } from './StatusBar'
-import { LiveTalk, SampleTalk } from './Talk'
-import { Today } from './Today'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { hear, Problem, sample, teach, why } from './api'
+import { decode, player, record, seconds, wav, type Recording } from './audio'
+import { Next } from './icons'
+import { NoteScreen } from './Note'
+import { SayScreen } from './Say'
+import { all, remove, save, type Note } from './store'
+import { MAX_SECONDS, languageName, type Reply, type Unit } from './types'
 
-interface State {
-  view: 'lock' | 'talk' | 'app'
-  tab: Tab
-  /** The next day, once the night agent has been through. */
-  morning: boolean
-  entries: Entry[]
-  ask: Heard[]
-  done: string[]
-  checkedIn: boolean
-  language: Language
-}
+/** Where you are lives in the browser's history, so the phone's own back gesture works. */
+type Place = { note?: number; reply?: Reply }
+const go = (to: Place) => { history.pushState(to, ''); dispatchEvent(new PopStateEvent('popstate', { state: to })) }
 
-const START: State = { view: 'lock', tab: 'today', morning: false, entries: WEEK, ask: [], done: [], checkedIn: false, language: 'hinglish' }
-const KEY = 'resolution-preview-4'
-
-function load(): State {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as State | null
-    // A talk can't resume half way, so it goes back to the lock screen it started from.
-    if (saved?.entries) return { ...START, ...saved, view: saved.view === 'talk' ? 'lock' : saved.view }
-  } catch { /* storage can be blocked; the sample week still works */ }
-  return START
-}
-
-/** Rows and glass glide from one screen to the next where the browser can do it. */
-function glide(change: () => void) {
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
-  document.startViewTransition(() => flushSync(change))
-}
+type Busy = 'Opening it' | 'Listening to it' | 'Working out the words'
 
 export function App() {
-  const [state, setState] = useState(load)
-  const [shot, setShot] = useState(false)
-  const { view, tab, morning, entries, ask, done, checkedIn, language } = state
-  /** Unknown until the server answers; a tap before that tries the real voice. */
-  const [voice, setVoice] = useState<boolean>()
-  const [line, setLine] = useState<Call>()
-  const root = useRef<HTMLElement>(null)
-  const first = useRef(true)
+  const [notes, setNotes] = useState<Note[]>()
+  const [place, setPlace] = useState<Place>(() => history.state ?? {})
+  const [busy, setBusy] = useState<Busy>()
+  const [problem, setProblem] = useState('')
+  const [recorded, setRecorded] = useState<number>()
+  const recording = useRef<Recording>(undefined)
 
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* as above */ } }, [state])
   useEffect(() => {
-    if (first.current) { first.current = false; return }
-    root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
-  }, [view, tab, morning])
+    const move = (e: PopStateEvent) => { setPlace(e.state ?? {}); setProblem('') }
+    addEventListener('popstate', move)
+    return () => removeEventListener('popstate', move)
+  }, [])
 
-  useEffect(() => { void hasVoice().then(setVoice) }, [])
+  const put = (n: Note) => { setNotes((all) => (all?.some((o) => o.id === n.id) ? all.map((o) => (o.id === n.id ? n : o)) : [n, ...(all ?? [])])); void save(n) }
 
-  const set = (part: Partial<State> | ((s: State) => Partial<State>)) =>
-    glide(() => setState((s) => ({ ...s, ...(typeof part === 'function' ? part(s) : part) })))
-  const answer = (h: Heard, keep: boolean) => set((s) => ({
-    ask: s.ask.filter((a) => a.id !== h.id),
-    entries: keep ? add(s.entries, [toEntry(h)]) : s.entries,
-  }))
-  // The call opens inside the tap itself, because iPhone only lets a page speak after one.
-  const dial = (l: Language) => { line?.cancel(); setLine(call(l, TODAY, entries.map((e) => `${DAYS[e.day]}: ${e.label}, ${value(e)}`))) }
-  const talk = () => {
-    if (voice !== false) dial(language)
-    set({ view: 'talk' })
+  const learn = useCallback(async (file: () => Promise<Blob> | Blob, extra: Partial<Note> = {}) => {
+    setProblem('')
+    setBusy('Opening it')
+    try {
+      const blob = await file()
+      const samples = await decode(blob).catch(() => { throw new Problem('file') })
+      setBusy('Listening to it')
+      const heard = await hear(samples, extra.language)
+      setBusy('Working out the words')
+      const lesson = await teach(heard)
+      const note: Note = { id: Date.now(), seconds: seconds(samples), audio: wav(samples), kept: [], ...extra, ...heard, ...lesson }
+      put(note)
+      if (!extra.id) go({ note: note.id })
+    } catch (e) { setProblem(why(e)) } finally { setBusy(undefined) }
+  }, [])
+
+  useEffect(() => {
+    void all().then((n) => setNotes((now) => [...(now ?? []), ...n]))
+    // Android can hand a voice note straight over from WhatsApp's share sheet. See public/sw.js.
+    void navigator.serviceWorker?.register('/sw.js').catch(() => {})
+    if (new URLSearchParams(location.search).has('shared')) {
+      history.replaceState({}, '', '/')
+      void caches.open('shared').then(async (c) => {
+        const file = await (await c.match('/note'))?.blob()
+        await c.delete('/note')
+        if (file) void learn(() => file)
+      })
+    }
+  }, [learn])
+
+  useEffect(() => {
+    if (recorded === undefined) return
+    if (recorded >= MAX_SECONDS) return void finish()
+    const t = setTimeout(() => setRecorded(recorded + 1), 1000)
+    return () => clearTimeout(t)
+  }, [recorded])
+
+  const start = async () => {
+    setProblem('')
+    try { recording.current = await record(); setRecorded(0) } catch { setProblem(new Problem('mic').message) }
   }
-  const talks = {
-    language,
-    onCancel: () => { line?.cancel(); setLine(undefined); set({ view: 'app', tab: 'today' }) },
-    onDone: (heard: Heard[]) => {
-      const result = settle(heard)
-      setLine(undefined)
-      set((s) => ({ view: 'app', tab: 'today', checkedIn: heard.length > 0, entries: add(s.entries, result.saved), ask: result.ask }))
-    },
+  const finish = async () => {
+    const r = recording.current!
+    setRecorded(undefined)
+    await learn(() => r.stop())
   }
-  const speak = (l: Language) => setState((s) => ({ ...s, language: l }))
-  const act = (ids: string[]) => setState((s) => ({ ...s, done: [...s.done, ...ids] }))
-  const left = open(entries, done)
-  const today = morning ? TODAY + 1 : TODAY
-  const photo = view === 'lock' || (view === 'app' && tab !== 'today')
 
+  if (busy) return <div className="screen wait" role="status"><p>{busy}</p></div>
+  if (!notes) return null
+
+  const note = notes.find((n) => n.id === place.note)
+  if (note && place.reply) return <SayScreen key={place.reply.text} reply={place.reply} language={note.language} back={() => history.back()} />
+  if (note) {
+    return (
+      <>
+        <NoteScreen note={note} back={() => (history.state ? history.back() : setPlace({}))}
+          keep={(first) => put({ ...note, kept: note.kept.includes(first) ? note.kept.filter((k) => k !== first) : [...note.kept, first] })}
+          relearn={(language) => learn(() => new Blob([note.audio]), { id: note.id, sample: note.sample, language })}
+          reply={(reply) => go({ note: note.id, reply })}
+          remove={() => { setNotes(notes.filter((n) => n.id !== note.id)); void remove(note.id); history.back() }} />
+        {problem && <p className="toast" role="alert">{problem}</p>}
+      </>
+    )
+  }
+
+  const kept = notes.flatMap((n) => n.lines.flatMap((l) => l.units).filter((u) => n.kept.includes(u.from)).map((u) => ({ n, u })))
+  const recordingNow = recorded !== undefined
   return (
-    <div className={`device${photo ? ' photo-behind' : ''}`}>
-      <StatusBar time={morning ? '7:40' : '9:30'} />
-      <main ref={root} key={`${view}${tab}${morning}`}>
-        {view === 'lock' && <Lock morning={morning} entries={entries} done={done} onDo={act} onTalk={talk} onOpen={() => set({ view: 'app', tab: 'today' })} />}
-        {view === 'talk' && (line
-          ? <LiveTalk {...talks} call={line} onLanguage={(l) => { speak(l); dial(l) }} onRetry={() => dial(language)} onSample={() => { line.cancel(); setLine(undefined) }} />
-          : <SampleTalk {...talks} onLanguage={speak} />)}
-        {view === 'app' && tab === 'today' && (morning
-          ? <Morning entries={entries} ask={ask} done={done} onAnswer={answer} onDo={act} onRestart={() => set({ ...START, language })} />
-          : (
-            <Today
-              entries={entries} ask={ask} checkedIn={checkedIn} onAnswer={answer}
-              onShot={entries.some((e) => e.id === SHOT.entry.id) ? undefined : () => setShot(true)}
-              onRemove={(id) => set((s) => ({ entries: s.entries.filter((e) => e.id !== id) }))}
-            />
-          ))}
-        {view === 'app' && tab === 'family' && (
-          <Family
-            entries={entries} today={today}
-            onCalled={(length) => set((s) => ({ entries: [...s.entries, { id: `call-${s.entries.length}`, goal: 'home', label: 'Called home', detail: length, amount: 1, day: today, source: 'talk' }] }))}
-          />
+    <div className="screen home">
+      <main>
+        <h1>Dobara</h1>
+        <p>Add a voice note from family. Tap any word to hear them say it again.</p>
+        <div className="actions">
+          {recordingNow ? (
+            <>
+              <button className="main stop" onClick={finish}>Done, <span className="num">{clock(recorded)}</span></button>
+              <button className="plain" onClick={() => { recording.current?.cancel(); setRecorded(undefined) }}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <label className="main">Choose a voice note
+                <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac,video/mp4" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void learn(() => f) }} />
+              </label>
+              <button className="main quiet" onClick={start}>Record one</button>
+            </>
+          )}
+          {problem && <p className="note" role="alert">{problem}</p>}
+        </div>
+        {!recordingNow && !notes.length && (
+          <section>
+            <p className="note">{howTo(navigator.userAgent)}</p>
+            <button className="plain" onClick={() => learn(sample, { sample: true })}>Try a sample in Telugu</button>
+          </section>
         )}
-        {view === 'app' && tab === 'week' && <Recap entries={entries} today={today} />}
+        {notes.length > 0 && (
+          <section>
+            <h2>Voice notes</h2>
+            <ul>{notes.map((n) => (
+              <li key={n.id}><button className="row to" onClick={() => go({ note: n.id })}>
+                <span>{n.lines[0].english || n.lines[0].units.map((u) => u.roman).join(' ')}</span>
+                <span className="note">{n.sample ? 'Sample, a computer voice. ' : ''}{languageName(n.language)}, <span className="num">{clock(Math.round(n.seconds))}</span></span>
+                <Next size={16} />
+              </button></li>
+            ))}</ul>
+          </section>
+        )}
+        {kept.length > 0 && (
+          <section>
+            <h2>Words you kept</h2>
+            <p className="note">Tap to hear it and see what it means.</p>
+            <ul>{kept.map(({ n, u }) => <Kept key={`${n.id}.${u.from}`} note={n} unit={u} />)}</ul>
+          </section>
+        )}
       </main>
-      {view === 'app' && (
-        <Dock tab={tab} onTab={(t) => set({ tab: t })}>
-          {tab === 'today' && !morning && !checkedIn && <Accessory text="How was today?" act="Check in" icon="mic" onClick={talk} />}
-          {tab === 'today' && !morning && checkedIn && <Accessory text="See you at 7:40" act="Skip ahead" onClick={() => set({ view: 'lock', morning: true })} />}
-          {tab === 'today' && morning && left.length > 1 && <Accessory text={`${left.length} ready`} act={left.length === 3 ? 'Do all three' : 'Do both'} onClick={() => act(left.map((t) => t.id))} />}
-        </Dock>
-      )}
-      {shot && <Shot onClose={() => setShot(false)} onAdd={(e) => glide(() => { setShot(false); setState((s) => ({ ...s, entries: add(s.entries, [e]) })) })} />}
     </div>
   )
 }
+
+/** The meaning stays hidden until you've had a chance to remember it. */
+function Kept({ note, unit }: { note: Note; unit: Unit }) {
+  const [open, setOpen] = useState(false)
+  const hear = () => {
+    setOpen(true)
+    player.load(note.audio)
+    player.play(note.words[unit.from].start, note.words[unit.to].end + 0.08, 1, () => {}, () => {})
+  }
+  return <li><button className="row" onClick={hear}><span>{unit.roman}</span>{open && unit.meaning && <span className="note">{unit.meaning}</span>}</button></li>
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+export const howTo = (agent: string) =>
+  /iPhone|iPad/.test(agent) ? 'In WhatsApp, hold the voice note, tap Forward, then the share button, then Save to Files.'
+    : /Android/.test(agent) ? 'Add Dobara to your home screen. Then, in WhatsApp, share a voice note to it.'
+    : 'On WhatsApp Web, open the menu on a voice note and download it.'

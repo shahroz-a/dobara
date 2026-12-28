@@ -1,71 +1,57 @@
-# Resolution
+# Dobara
 
-A two-minute nightly voice check-in that keeps your New Year resolutions, so you never log anything by hand. Built for the Sarvam Year-End Hackathon.
+*Dobara* means "again". It teaches you your family's language from the voice notes they already send you.
 
-- **Check in at 9:30.** It asks how today was. You tap and talk, in Hinglish or Hindi. The words that matter turn black and become rows in your day.
-- **Share a screenshot.** A payment screenshot is read and turned into a row.
-- **Wake up to things ready.** A message to send, a gym slot to add, a daily limit to set. Nothing goes out without a tap.
-- **Call home with something to say.** It keeps the things worth bringing up, and ends the call by ticking off the week.
-- **Hear your week.** Four short lines, read aloud on Sunday.
+**Try it:** https://resolution.shahroz.workers.dev
 
-It asks a question only when it is unsure.
+Built for the Sarvam Year-End Hackathon, in the **Learn a New Skill** track.
 
-## Status
+## Why
 
-The talk is live: your voice goes to Sarvam, and Sarvam answers. Everything around it (the week, the screenshot, the morning, the call) is still a sample. The whole talk has been run against a stand-in for Sarvam, and not yet against the real service.
+Many of us follow what our parents or grandparents say, but can't answer in their language. Language apps teach strangers' sentences in a stranger's voice. The best lesson is already in your WhatsApp: the people you want to talk to, saying what they really say to you.
 
-The lock screen here is a picture of the idea. On an iPhone, a web app's notification opens the app when tapped. We haven't confirmed that it can also show buttons, so approving the morning from the lock screen may need a native app.
+## How it works
 
-The idea, the sample data and earlier versions of the screens were made on Dec 24, 2026, before the hackathon opened. These screens and the live talk were made from Dec 25.
+1. **Add a voice note.** Pick the file, record one, or on Android share it straight from WhatsApp.
+2. **Tap a word.** You hear that moment of *their* recording again, as said or slowly, with what it means there. Read it in Latin letters or in their script.
+3. **Say something back.** Pick one of three replies, or write your own in any language. Hear it, say it, and find out whether they'd understand you.
+4. **Send it in your own voice,** back to WhatsApp.
 
-## How a talk works
+Words you keep wait on the first screen with the meaning hidden, each still in the voice that said it.
 
-1. The phone sends sound to a small server on Cloudflare. The server holds the Sarvam key; the page never sees it.
-2. **Saaras** turns speech into text while you talk.
-3. **Sarvam 105B** turns the text into notes and one short reply. If you correct yourself, it takes the old note back.
-4. **Prism** scores how sure each note is. Below 80 percent, the app asks instead of guessing.
-5. **Bulbul** speaks the reply.
+## What each Sarvam model does
 
-A talk ends after three minutes at most. The server allows 40 talks a day in total and 12 from one place, and only from its own page. It keeps no sound and no text.
+| Model | Job |
+| --- | --- |
+| **Saaras v4** | Finds the language, writes the words down, and times each one, which is what makes a word tappable. It also hears your reply. |
+| **Sarvam 105B** | Groups the words into units that mean something, explains each in context, and writes replies a learner can say. |
+| **Bulbul** | Says a reply so you know how it sounds, in 11 languages. |
+| **Prism** | Decides whether your family would understand what you said. |
+
+Voice notes can be in any language Saaras hears, 23 in all.
+
+## Privacy
+
+Recordings stay on your phone, in the browser's own storage. To learn from a note, its sound goes through our server to Sarvam and comes back as words. Our server keeps no sound and no words.
 
 ## Run it
 
-Needs Node 22 or newer.
+```sh
+npm install
+npm run build
+npm run stand-in   # a pretend Sarvam, in one terminal
+npm run server     # the app, in another
+```
 
-    npm install
-    npm run dev        # the screens, with the scripted talk
-    npm test
+For the real thing, put your key in `.dev.vars` as `SARVAM_API_KEY=…` and leave `SARVAM_URL` out. For the stand-in, use any key and `SARVAM_URL=http://localhost:8790`.
 
-To try the live talk on a computer without a key or credits:
+`npm test` runs the tests. Every push to `main` goes online through Cloudflare Workers.
 
-    printf 'SARVAM_API_KEY=stand-in\nSARVAM_URL=http://localhost:8790\n' > .dev.vars
-    npm run stand-in
-    npm run build && npm run server
-    node tools/try.mjs  # has one whole talk and prints it
+## Where things are
 
-With a real key, put `SARVAM_API_KEY=...` alone in `.dev.vars`. Git ignores that file.
+- `src/` the app: React, no UI library. `audio.ts` opens any phone recording, WhatsApp's Opus included, and plays single words from it.
+- `worker/` the server: `sarvam.ts` talks to Sarvam, `learn.ts` holds the prompts and checks what comes back.
 
-## Put it online
+## Limits
 
-It runs at https://resolution.shahroz.workers.dev. Cloudflare builds and deploys every push to `main`.
-
-To run your own, import the repository in Cloudflare under Workers & Pages, keep the suggested commands, and add `SARVAM_API_KEY` as a secret in the Worker's settings. `VOICE_MODEL` and `VOICE_SPEAKER` can be added there to use another voice.
-
-## How it fits together
-
-- `src/domain.ts`: what counts as sure, totals, and what the week has left
-- `src/protocol.ts`: the messages between the phone and the server
-- `src/live.ts`, `public/mic.js`: the microphone, the voice, and the line to the server
-- `src/Talk.tsx`: one talk screen, fed by the live talk or the scripted one
-- `worker/talk.ts`: one check-in from hello to good night
-- `worker/sarvam.ts`, `worker/notes.ts`: the four Sarvam calls, and making sure of what comes back
-- `src/sample.ts`: the made-up week and talk
-- `src/parts.tsx`, `src/styles.css`: the row every screen is made of, iOS text sizes, system colours and glass
-
-## Next
-
-1. Your own week in place of the sample one
-2. Document AI for screenshots, and the week read aloud
-3. A nightly Managed Agent that prepares the morning
-
-Photos are from Pexels, listed in `src/photos/CREDITS.md`.
+Notes up to 2 minutes. Not yet tried on many dialects. The romanised spelling is a guide, not a standard.
