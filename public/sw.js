@@ -5,6 +5,6 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const file = (await e.request.formData()).get('note')
     if (file) await (await caches.open('shared')).put('/note', new Response(file))
-    return Response.redirect('/?shared', 303)
+    return Response.redirect('/app?shared', 303)
   })())
 })

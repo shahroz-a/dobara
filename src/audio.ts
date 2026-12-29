@@ -1,4 +1,4 @@
-import { MAX_SECONDS, PIECE_SECONDS } from './types'
+import { MAX_SECONDS, PIECE_SECONDS, type Unit, type Word } from './types'
 
 const RATE = 16000
 
@@ -75,6 +75,13 @@ export function cut(recording: ArrayBuffer, from: number, to: number): Blob {
   const edge = Math.min(RATE / 100, piece.length / 2)
   for (let i = 0; i < edge; i++) { piece[i] *= i / edge; piece[piece.length - 1 - i] *= i / edge }
   return new Blob([wav(piece)], { type: 'audio/wav' })
+}
+
+/** Where a tapped word sits in the recording: a little air on each side, without running into the next word. */
+export function span(words: Word[], total: number, u: Pick<Unit, 'from' | 'to'>): [number, number] {
+  const from = Math.max(words[u.from - 1]?.end ?? 0, words[u.from].start - 0.06)
+  const to = Math.min(words[u.to + 1]?.start ?? total, words[u.to].end + 0.1)
+  return [Math.min(from, words[u.from].start), Math.max(to, words[u.to].end)]
 }
 
 /** One sound at a time, in the whole app. */

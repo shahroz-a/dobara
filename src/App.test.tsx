@@ -11,7 +11,9 @@ vi.mock('./audio', async (real) => ({
   player: { play: (piece: { from: number; to: number }, rate?: number) => { played.push([piece.from, piece.to, rate]) }, stop: () => {} },
   record: () => next(),
 }))
-const { App, howTo } = await import('./App')
+const { App } = await import('./App')
+const { howTo } = await import('./howTo')
+const { Landing } = await import('./Landing')
 
 const lesson = {
   lines: [{ english: 'Have you eaten?', units: [{ from: 0, to: 0, roman: 'annam', meaning: 'rice, a meal' }, { from: 1, to: 1, roman: 'tinnava', meaning: 'did you eat' }] }],
@@ -118,4 +120,28 @@ it('says plainly what went wrong', async () => {
 it('tells each phone how to get a note out of WhatsApp', () => {
   expect(howTo('iPhone')).toMatch(/Save to Files/)
   expect(howTo('Linux; Android 16')).toMatch(/home screen/)
+})
+
+it('opens the sample the landing page asked for', async () => {
+  answers['/api/sample'] = () => new Response('a')
+  history.replaceState(null, '', '/app?try=te-IN')
+  render(<App />)
+  await screen.findByRole('button', { name: 'annam' })
+  expect(location.pathname + location.search).toBe('/app')
+})
+
+it('shows what it does before you open it', async () => {
+  vi.stubGlobal('fetch', async () => new Response('a'))
+  render(<Landing />)
+  screen.getByText('a round sweet')
+  fireEvent.click(screen.getByRole('button', { name: 'ghar' }))
+  screen.getByText('home')
+  await vi.waitFor(() => expect(played.at(-1)![0]).toBeCloseTo(7.529))
+  expect(screen.getAllByText('What does it mean?')).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+  expect(screen.getAllByText('What does it mean?')).toHaveLength(4)
+  screen.getByText('Not quite yet')
+  fireEvent.click(screen.getByRole('button', { name: 'Second try' }))
+  screen.getByText('They’d understand you')
+  expect(screen.getByRole('link', { name: /Tamil/ }).getAttribute('href')).toBe('/app?try=ta-IN')
 })

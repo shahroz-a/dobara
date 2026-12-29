@@ -2,17 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// For a few seconds after an update, a file can be missing. Try again instead of staying blank.
+addEventListener('error', (e) => {
+  if (!['SCRIPT', 'LINK'].includes(e.target.tagName)) return
+  const tries = Number(sessionStorage.tries || 0)
+  if (tries < 5) { sessionStorage.tries = tries + 1; setTimeout(() => location.reload(), 1500) }
+}, true)
+addEventListener('load', () => { if (document.getElementById('root').childElementCount) sessionStorage.removeItem('tries') })
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Dobara</title>
+<title>Dobara: learn your family's language from their voice notes</title>
 <meta name="description" content="Learn your family's language from the voice notes they send you.">
 <meta property="og:title" content="Dobara">
 <meta property="og:description" content="Learn your family's language from the voice notes they send you.">
-<meta property="og:image" content="https://resolution.shahroz.workers.dev/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://resolution.shahroz.workers.dev/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
+<script>
+// Someone who added the app to their home screen, or shared a note to it, goes straight in.
+if (matchMedia('(display-mode: standalone)').matches || location.search.includes('shared')) location.replace('/app' + location.search)
+</script>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body><div id="root"></div><script type="module" src="/src/landing.main.tsx"></script></body>
 </html>

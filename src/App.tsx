@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { hear, Problem, sample, teach, why } from './api'
 import { cut, decode, player, record, seconds, wav, type Recording } from './audio'
+import { howTo } from './howTo'
 import { Down, Next } from './icons'
 import { NoteScreen } from './Note'
 import { SayScreen } from './Say'
@@ -50,12 +51,27 @@ export function App() {
     } catch (e) { setProblem(why(e)) } finally { setBusy(undefined) }
   }, [])
 
+  /** A sample already here opens again instead of being made twice. */
+  const open = (from: Note[], code: string) => {
+    const had = from.find((n) => n.sample && n.language === code)
+    if (had) go({ note: had.id })
+    else void learn(() => sample(code), { sample: true, language: code })
+  }
+
   useEffect(() => {
-    void all().then((n) => setNotes((now) => [...(now ?? []), ...n]))
+    const asked = new URLSearchParams(location.search)
+    const code = asked.get('try') ?? ''
+    void all().then((n) => {
+      setNotes((now) => [...(now ?? []), ...n])
+      // The landing page can ask for a sample straight away.
+      if (!SAMPLED.includes(code)) return
+      history.replaceState({}, '', location.pathname)
+      open(n, code)
+    })
     // Android can hand a voice note straight over from WhatsApp's share sheet. See public/sw.js.
     void navigator.serviceWorker?.register('/sw.js').catch(() => {})
-    if (new URLSearchParams(location.search).has('shared')) {
-      history.replaceState({}, '', '/')
+    if (asked.has('shared')) {
+      history.replaceState({}, '', location.pathname)
       void caches.open('shared').then(async (c) => {
         const file = await (await c.match('/note'))?.blob()
         await c.delete('/note')
@@ -126,7 +142,7 @@ export function App() {
           <section>
             {!notes.length && <p className="note">{howTo(navigator.userAgent)}</p>}
             <label className="plain pick">Try a sample
-              <select aria-label="Try a sample" value="" onChange={(e) => { const code = e.target.value; const had = notes.find((n) => n.sample && n.language === code); if (had) go({ note: had.id }); else void learn(() => sample(code), { sample: true, language: code }) }}>
+              <select aria-label="Try a sample" value="" onChange={(e) => open(notes, e.target.value)}>
                 <option value="" disabled>Choose a language</option>
                 {SAMPLED.map((code) => <option key={code} value={code}>{languageName(code)}</option>)}
               </select>
@@ -169,8 +185,3 @@ function Kept({ note, unit }: { note: Note; unit: Unit }) {
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-
-export const howTo = (agent: string) =>
-  /iPhone|iPad/.test(agent) ? 'In WhatsApp, hold the voice note, tap Forward, then the share button, then Save to Files.'
-    : /Android/.test(agent) ? 'Add Dobara to your home screen. Then, in WhatsApp, share a voice note to it.'
-    : 'On WhatsApp Web, open the menu on a voice note and download it.'

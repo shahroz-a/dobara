@@ -17,7 +17,7 @@ Many of us follow what our parents or grandparents say, but can't answer in thei
 3. **Say something back.** Pick one of three replies, or write your own in any language. Hear it, say it, and find out whether they'd understand you. If not, you see which word to fix, and tapping it says it again.
 4. **Send it in your own voice,** back to WhatsApp.
 
-Words you keep wait on the first screen with the meaning hidden, each still in the voice that said it.
+Words you keep wait on the app's first screen with the meaning hidden, each still in the voice that said it.
 
 ## Sarvam products used
 
@@ -29,7 +29,7 @@ Words you keep wait on the first screen with the meaning hidden, each still in t
 | **Prism** | Decides whether your family would understand what you said, and which words didn't come through. |
 | **Transliterate** | Writes what it heard you say in Latin letters, so you can read your own slip. |
 
-Voice notes can be in any language Saaras hears, 23 in all. No voice note at hand? The first screen has a sample in 10 languages, read by Bulbul and marked as a computer voice.
+Voice notes can be in any language Saaras hears, 23 in all. No voice note at hand? There is a sample in 10 languages, read by Bulbul and marked as a computer voice.
 
 ## Privacy
 
@@ -58,7 +58,7 @@ Then open http://localhost:8787. `.dev.vars` is ignored by git, so the key stays
 
 ## Where things are
 
-- `src/` the app: React, no UI library. `audio.ts` opens any phone recording, WhatsApp's Opus included, and plays single words from it.
+- `src/` the front page (`Landing.tsx`, at `/`) and the app (`App.tsx`, at `/app`): React, no UI library. `audio.ts` opens any phone recording, WhatsApp's Opus included, and plays single words from it.
 - `worker/` the server: `sarvam.ts` talks to Sarvam, `learn.ts` holds the prompts and checks what comes back.
 
 ## Limits

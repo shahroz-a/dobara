@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { cut, player } from './audio'
+import { cut, player, span } from './audio'
 import { phrase, why } from './api'
 import { Back, Pause, Play } from './icons'
 import type { Note } from './store'
@@ -32,15 +32,9 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
   useEffect(() => () => player.stop(), [note.audio])
 
   const { words } = note
-  const span = (u: Unit): [number, number] => {
-    // A little air on each side, without running into the next word.
-    const from = Math.max(words[u.from - 1]?.end ?? 0, words[u.from].start - 0.06)
-    const to = Math.min(words[u.to + 1]?.start ?? note.seconds, words[u.to].end + 0.1)
-    return [Math.min(from, words[u.from].start), Math.max(to, words[u.to].end)]
-  }
   const hearUnit = (u: Unit, rate = 1) => {
     setPicked(u)
-    const [a, b] = span(u)
+    const [a, b] = span(words, note.seconds, u)
     player.play(cut(note.audio, a, b), rate)
   }
   const toggle = () => {

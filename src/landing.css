@@ -1,0 +1,65 @@
+/* The landing page. What it says on the left, the thing itself on the right; on a phone, one after the other. */
+.landing { max-width: 1120px; margin: 0 auto; padding: 0 var(--edge) }
+.landing a { color: inherit; text-decoration: none }
+.landing header { min-height: 60px; padding: calc(var(--top) + 10px) 0 10px }
+.landing .name { font-size: 1.176rem; font-weight: 700; letter-spacing: -.02em; padding: 11px 0 }
+.landing .small { display: flex; align-items: center; color: #fff }
+.landing a:active { opacity: .55 }
+.landing a:focus-visible { border-radius: 8px }
+
+.landing section { display: grid; gap: 28px; padding: 72px 0 0 }
+.landing .hero { row-gap: 52px; padding-top: 44px }
+.landing h1 { font-size: clamp(2.1rem, 10.5vw, 2.6rem); line-height: 1.06; letter-spacing: -.035em; text-wrap: balance }
+.landing h2 { font-size: 1.88rem; line-height: 1.12; font-weight: 700; letter-spacing: -.03em; text-wrap: balance }
+.landing h3 { font-size: 1.176rem; line-height: 1.25; font-weight: 600 }
+.about > p { padding-top: 14px; max-width: 26em; font-size: 1.118rem; line-height: 1.4; color: var(--second); text-wrap: pretty }
+.landing .main { width: fit-content; min-width: 190px; margin-top: 24px; color: #fff }
+.about > .main + .note { padding-top: 12px; font-size: .882rem }
+.landing :is(.about, .live) { min-width: 0 }
+
+.landing .lines { gap: 22px; padding-top: 14px }
+.landing .lines .said button { padding: 2px 4px; margin: 0 -4px }
+@media (hover: hover) {
+  .landing .lines .said button:hover { background: var(--fill) }
+  .landing :is(.main, .small):hover { background: #2c2c2e }
+}
+.card { margin-top: 28px; padding: 12px; border-radius: 34px; background: rgba(120, 120, 128, .08) }
+.card .word { min-height: 86px }
+.card .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4em }
+.card .big span { font-size: 1.176rem; font-weight: 400; color: var(--second); letter-spacing: 0 }
+.card .key:not([aria-pressed=true]) { background: #fff }
+
+.landing mark { padding: 2px 6px; margin: 0 -2px; border-radius: 10px; background: var(--fill); color: inherit }
+.landing .said + .note { padding-top: 8px }
+/* The word on the left, its meaning on the right once asked for. */
+.kept .row { grid-template-columns: 1fr auto; align-items: center; column-gap: 16px; min-height: 56px }
+.kept .row span:first-child { font-weight: 600 }
+.landing .live b { font-weight: 600; color: var(--label) }
+.tries { padding-top: 24px }
+.tries .key { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 132px; padding: 0 18px 0 14px }
+.outcome { min-height: 92px; padding-top: 24px }
+.outcome .note { padding-top: 4px }
+
+.tongues { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px }
+.tongues .row { border-bottom-color: var(--line) }
+.tongues li:nth-last-child(-n+2) .row { border-bottom-color: transparent }
+.landing dl .row { border-bottom: 1px solid var(--line) }
+.landing dl .row:last-child { border-bottom-color: transparent }
+.landing dt { font-weight: 600 }
+.landing :is(ul, dl).live .row { padding: 12px 0 }
+@media (min-width: 860px) { .landing .live > .kept { margin-top: -10px } }
+.live > .main + .note { padding-top: 20px; max-width: 36em }
+.landing > footer { padding: 88px 0 calc(var(--bottom) + 12px) }
+
+@media (min-width: 860px) {
+  .landing { padding: 0 40px }
+  .landing section { grid-template-columns: 1fr 1fr; gap: 0 72px; padding-top: 120px }
+  .landing .hero { padding-top: 72px; row-gap: 0 }
+  .landing h1 { font-size: 3rem; line-height: 1.06; text-wrap: wrap }
+  .landing h2 { font-size: 2.35rem }
+  .hero .about { position: sticky; top: 132px; align-self: start }
+  .landing .said { font-size: 1.88rem; line-height: 1.3 }
+  .live > p:first-child:not(.said, .note) { padding-top: 8px }
+  .landing dl .row { grid-template-columns: 9em 1fr; align-items: baseline }
+  .landing > footer { padding-top: 120px }
+}
