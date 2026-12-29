@@ -28,10 +28,6 @@ export const examples = [
 ]
 /** The words on the first cards: water, rent and tomorrow. */
 export const WORDS = [3, 9, 1]
-/** One word's way back, as src/memory.ts plans it. */
-export const back = [
-  ['Today', 'You learn “neeru”, water'], ['Tomorrow', 'It comes back once'], ['3 days later', 'Again, if you knew it'], ['A week later', 'And again'], ['Then', '16 days, 35 days, 80 days'],
-]
 export const reply: Reply = { text: 'मैं ठीक हूँ, संक्रांति पर घर आ रहा हूँ।', roman: 'main theek hoon, sankranti par ghar aa raha hoon.', english: 'I’m doing well, coming home for Sankranti.' }
 /** Two tries at the reply, and what the app answered to each. */
 export const tries = [

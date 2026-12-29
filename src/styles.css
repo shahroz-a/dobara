@@ -17,7 +17,7 @@
 }
 @supports (-webkit-touch-callout: none) { :root { font: -apple-system-body; line-height: 1.294 } }
 * { box-sizing: border-box; margin: 0; padding: 0 }
-body { background: #fff; color: var(--label); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent }
+body { overflow-x: clip; background: #fff; color: var(--label); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent }
 :lang(hi), :lang(bn), :lang(kn), :lang(ml), :lang(mr), :lang(od), :lang(pa), :lang(ta), :lang(te), :lang(gu), :lang(ur) { letter-spacing: 0 }
 button, input, select { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; border-radius: 0 }
 button, label.main, .pick { cursor: pointer; touch-action: manipulation }
@@ -102,14 +102,26 @@ section + .plain { margin-top: 40px }
 .bar i { display: block; height: 100%; background: #000; transform-origin: left }
 
 /* One card at a time. Right if you know it, left if you don't. */
-.deck { flex: 1; display: flex; flex-direction: column; padding: 16px 0 var(--bottom); overflow: clip; overflow-clip-margin: 40px }
+.deck { flex: 1; display: flex; flex-direction: column; padding: 16px 0 var(--bottom) }
 .deck .ask { text-align: center }
-.pile { position: relative; flex: 1; display: grid; min-height: 320px; max-height: 520px; margin-top: 16px }
-.slide, .under { border-radius: 34px; background: #fff; border: 1px solid var(--line) }
-.slide { position: relative; transform-origin: 50% 100%; display: flex; flex-direction: column; padding: 32px 24px 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, .06); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; transition: transform .2s ease-out; animation: up .2s ease-out }
+.pile { position: relative; flex: 1; display: grid; width: min(100%, 340px); min-height: 320px; max-height: 460px; margin: 20px auto 0 }
+.slide, .under { display: flex; flex-direction: column; padding: 32px 24px 92px; border-radius: 34px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .07) }
+.under { position: absolute; inset: 0; transform: rotate(3.5deg) scale(.97) }
+.under.third { transform: rotate(-4deg) scale(.95) }
+.under .face { opacity: .3 }
+.slide { position: relative; padding-bottom: 24px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; transition: transform .22s ease-out; animation: up .22s ease-out }
 .slide.held { transition: none; cursor: grabbing }
-@keyframes up { from { transform: translateY(12px) scale(.94) } }
-.under { position: absolute; inset: 0; transform-origin: 50% 100%; transform: translateY(12px) scale(.94) }
+@keyframes up { from { transform: rotate(3.5deg) scale(.97) } }
+.stamp { position: absolute; top: 20px; padding: 6px 14px; border-radius: 18px; background: #000; color: #fff; font-size: .824rem; font-weight: 500; opacity: 0 }
+.stamp.yes { left: 20px }
+.stamp.no { right: 20px }
+/* Leans one way, then the other, so you see what a swipe does before you try it. */
+.slide.hinting { animation: lean 4.4s ease-in-out 1s 3 }
+.hinting .yes { animation: right 4.4s ease-in-out 1s 3 }
+.hinting .no { animation: left 4.4s ease-in-out 1s 3 }
+@keyframes lean { 0%, 44%, 88%, 100% { transform: none } 14%, 26% { transform: translateX(64px) rotate(5deg) } 58%, 70% { transform: translateX(-64px) rotate(-5deg) } }
+@keyframes right { 0%, 38%, 100% { opacity: 0 } 14%, 26% { opacity: 1 } }
+@keyframes left { 0%, 46%, 82%, 100% { opacity: 0 } 58%, 70% { opacity: 1 } }
 .face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-wrap: balance }
 .face .big { font-size: 1.647rem; line-height: 1.25; font-weight: 500; letter-spacing: -.02em }
 .face.line .big { font-size: 1.294rem; line-height: 1.4; letter-spacing: -.012em }

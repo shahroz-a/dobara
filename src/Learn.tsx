@@ -52,7 +52,7 @@ export function LearnScreen({ from, revise, memory, save, close, more, test }: P
 
   if (at === 'cards') return (
     <div className="screen">
-      <Deck faces={faces} close={close} knew={(id, slipped) => put(id, after(before.words[id], !slipped, now))} undo={(id) => put(id)} done={() => setAt(talk ? 'say' : 'done')} />
+      <Deck faces={faces} close={close} hint={!Object.keys(before.words).length} knew={(id, slipped) => put(id, after(before.words[id], !slipped, now))} undo={(id) => put(id)} done={() => setAt(talk ? 'say' : 'done')} />
     </div>
   )
   if (at === 'say') return <SayScreen reply={lineOf(talk.note, talk.line)} language={talk.note.language} back={close} own={lineSound(talk.note, talk.line)} next={() => setAt('done')} />

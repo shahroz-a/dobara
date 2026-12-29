@@ -3,7 +3,8 @@ import { howTo } from './howTo'
 import { cut, decode, player, seconds, span, timedBy, wav } from './audio'
 import { Next, Pause, Play } from './icons'
 import { Deck, type Face } from './Deck'
-import { back, examples, reply, SARVAM, SCRIPT, tries, WORDS } from './landing.data'
+import { examples, reply, SARVAM, SCRIPT, tries, WORDS } from './landing.data'
+import { Curve } from './Curve'
 import { Speaking } from './Speaking'
 import noteSound from './sounds/note.flac?url'
 import rightSound from './sounds/right.flac?url'
@@ -106,7 +107,7 @@ export function Landing() {
                 <ul>{WORDS.map((i) => units[0][i]).map((u) => <li key={u.roman} className="row side"><span>{u.roman}</span><span className="note">{u.meaning}</span></li>)}</ul>
                 <button className="main quiet" onClick={() => { setRound(round + 1); setSwiped(false) }}>Go again</button>
               </div>
-            ) : <Deck key={round} faces={faces} quiet done={() => setSwiped(true)} />}
+            ) : <Deck key={round} faces={faces} quiet hint={!round} done={() => setSwiped(true)} />}
             <p className="note">Swipe right if you know it, left if you don’t. A landlord’s Kannada, in a computer voice.</p>
           </div>
         </section>
@@ -145,7 +146,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section>
+        <section className="tall">
           <div className="about">
             <h2>Then you say it.</h2>
             <p>Hear a reply, then say it yourself. Dobara tells you if they’d understand, and which word to fix.</p>
@@ -163,12 +164,12 @@ export function Landing() {
           </div>
         </section>
 
-        <section>
+        <section className="tall">
           <div className="about">
             <h2>It comes back before you forget.</h2>
-            <p>Dobara means “again”. Know a word when it returns and it stays away longer. Miss it and it’s back tomorrow.</p>
+            <p>A translator tells you once. Dobara means “again”: every word returns, later each time you still know it. Miss one and it’s back tomorrow.</p>
           </div>
-          <ol className="live">{back.map(([when, what]) => <li key={when} className="row side"><span>{when}</span><span className="note">{what}</span></li>)}</ol>
+          <Curve />
         </section>
 
         <section>
@@ -183,7 +184,7 @@ export function Landing() {
           </ul>
         </section>
 
-        <section>
+        <section className="tall">
           <div className="about">
             <h2>Made with Sarvam.</h2>
           </div>
@@ -192,7 +193,7 @@ export function Landing() {
           </dl>
         </section>
 
-        <section>
+        <section className="tall last">
           <div className="about">
             <h2>Start with what you didn’t catch.</h2>
           </div>

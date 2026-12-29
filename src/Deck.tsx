@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Close, Play } from './icons'
+import { Arrow, Back, Close, Play } from './icons'
 
 /** One card: something said, and what it means once you ask. */
 export interface Face {
@@ -26,6 +26,8 @@ interface Props {
   close?: () => void
   /** On a page that shouldn't speak first, or take the space bar. */
   quiet?: boolean
+  /** The first card leans both ways by itself, until it's touched. */
+  hint?: boolean
 }
 
 const open = (faces: Face[]) => faces.filter((f) => f.fresh).map((face) => ({ face, open: true }))
@@ -34,7 +36,7 @@ const shut = (faces: Face[]) => faces.map((face) => ({ face, open: false }))
 const deal = (faces: Face[]): Card[] => [...open(faces), ...shut(faces.filter((f) => !f.line)), ...shut(faces.filter((f) => f.line))]
 
 /** Swipe right if you know it, left if you don't. Left shows you, then it comes round again. */
-export function Deck({ faces, knew, undo, done, close, quiet }: Props) {
+export function Deck({ faces, knew, undo, done, close, quiet, hint }: Props) {
   const [queue, setQueue] = useState(() => deal(faces))
   const [missed, setMissed] = useState<string[]>([])
   const [seen, setSeen] = useState(false)
@@ -90,13 +92,10 @@ export function Deck({ faces, knew, undo, done, close, quiet }: Props) {
       <div className="deck">
         <p className="note ask">{card.open ? 'New word' : shown ? 'It comes round again' : face.line ? 'Do you understand it?' : 'Do you know it?'}</p>
         <div className="pile">
-          {queue.length > 1 && <span className="under" aria-hidden="true" />}
-          <Slide key={round} keys={!quiet} go={go} stays={!facing ? 'left' : undefined} tap={() => { if (!facing) setSeen(true); face.play() }} lean={setLean}>
-            <div className={face.line ? 'face line' : 'face'}>
-              <p className="big" lang={`${face.language}-Latn`}>{face.roman}</p>
-              <p className="native" lang={face.language}>{face.native}</p>
-              {facing ? <p className="means">{face.meaning}</p> : <p className="means note">Tap to see what it means</p>}
-            </div>
+          {queue.length > 2 && <span className="under third" aria-hidden="true" />}
+          {queue[1] && <div className="under" aria-hidden="true"><Words {...queue[1].face} /></div>}
+          <Slide key={round} single={just} hint={hint && !round && !seen} keys={!quiet} go={go} stays={!facing ? 'left' : undefined} tap={() => { if (!facing) setSeen(true); face.play() }} lean={setLean}>
+            <Words {...face} shown={facing} />
             <div className="hear">
               <button className="key" onClick={() => face.play()}><Play size={14} />Listen</button>
               <button className="key" onClick={() => face.play(0.6)}>Slowly</button>
@@ -106,8 +105,8 @@ export function Deck({ faces, knew, undo, done, close, quiet }: Props) {
         <p className="note last" role="status">{last && <>{last.roman} means “{last.meaning}”. <button onClick={back}>Undo</button></>}</p>
         {just ? <div className="sides"><button className="main" onClick={() => go(true)}>Next</button></div> : (
           <div className="sides">
-            <button className={lean < 0 ? 'main' : 'main quiet'} onClick={() => go(false)}>Not yet</button>
-            <button className={lean > 0 ? 'main' : 'main quiet'} onClick={() => go(true)}>I know it</button>
+            <button className={lean < 0 ? 'main' : 'main quiet'} onClick={() => go(false)}><Back size={18} />Not yet</button>
+            <button className={lean > 0 ? 'main' : 'main quiet'} onClick={() => go(true)}>I know it<Arrow size={18} /></button>
           </div>
         )}
       </div>
@@ -115,11 +114,20 @@ export function Deck({ faces, knew, undo, done, close, quiet }: Props) {
   )
 }
 
+const Words = ({ line, language, roman, native, meaning, shown }: Partial<Face> & { shown?: boolean }) => (
+  <div className={line ? 'face line' : 'face'}>
+    <p className="big" lang={`${language}-Latn`}>{roman}</p>
+    <p className="native" lang={language}>{native}</p>
+    {shown ? <p className="means">{meaning}</p> : <p className="means note">Tap to see what it means</p>}
+  </div>
+)
+
 const FAR = 90
 /** The card under your finger. The arrow keys do the same. */
-function Slide({ keys, go, stays, tap, lean, children }: { keys: boolean; go: (right: boolean) => void; stays?: 'left'; tap: () => void; lean: (way: number) => void; children: React.ReactNode }) {
+function Slide({ keys, single, hint, go, stays, tap, lean, children }: { keys: boolean; single: boolean; hint?: boolean; go: (right: boolean) => void; stays?: 'left'; tap: () => void; lean: (way: number) => void; children: React.ReactNode }) {
   const [x, setX] = useState(0)
   const [held, setHeld] = useState(false)
+  const [touched, setTouched] = useState(false)
   const from = useRef<{ x: number; t: number } | undefined>(undefined)
   const gone = useRef(false)
   const leave = (right: boolean) => {
@@ -151,14 +159,18 @@ function Slide({ keys, go, stays, tap, lean, children }: { keys: boolean; go: (r
     lean(0)
   }
   return (
-    <div className={held ? 'slide held' : 'slide'} style={{ transform: x ? `translateX(${x}px) rotate(${Math.max(-12, Math.min(12, x / 24))}deg)` : undefined }}
+    <div className={['slide', held && 'held', hint && !touched && 'hinting'].filter(Boolean).join(' ')} style={{ transform: x ? `translateX(${x}px) rotate(${Math.max(-14, Math.min(14, x / 18))}deg)` : undefined }}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest('button') || gone.current) return
         from.current = { x: e.clientX, t: e.timeStamp }
         setHeld(true)
+        setTouched(true)
         e.currentTarget.setPointerCapture?.(e.pointerId)
       }}
       onPointerMove={(e) => { if (from.current) { const by = e.clientX - from.current.x; setX(by); lean(Math.abs(by) > FAR ? Math.sign(by) : 0) } }}
-      onPointerUp={end} onPointerCancel={end}>{children}</div>
+      onPointerUp={end} onPointerCancel={end}>
+      {!single && <><span className="stamp yes" aria-hidden="true" style={{ opacity: Math.max(0, x / FAR) }}>I know it</span><span className="stamp no" aria-hidden="true" style={{ opacity: Math.max(0, -x / FAR) }}>Not yet</span></>}
+      {children}
+    </div>
   )
 }
