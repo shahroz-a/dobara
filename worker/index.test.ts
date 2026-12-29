@@ -24,7 +24,7 @@ beforeEach(() => {
     if (url.endsWith('/transliterate')) return Response.json({ transliterated_text: 'ka' })
     if (url.endsWith('/text-to-speech')) return Response.json({ audios: [btoa('RIFF')] })
     const name = body.response_format.json_schema?.name
-    return Response.json({ choices: [{ message: { content: JSON.stringify(name === 'replies' ? { answer: { text: 'అవును', roman: 'avunu', english: 'yes' } } : { words: { 0: { roman: 'annam', meaning: 'rice', sentence: 'Rice' } } }) } }] })
+    return Response.json({ choices: [{ message: { content: JSON.stringify(name === 'replies' ? { answer: { text: 'అవును', roman: 'avunu', english: 'yes' } } : { words: { 0: { roman: 'annam', meaning: 'rice' } }, lines: { 0: 'Rice' } }) } }] })
   })
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -62,7 +62,7 @@ it('tries again when Sarvam is busy, and keeps the words when one part of a note
   expect((await call('/api/say', { language: 'te-IN', text: 'a' })).status).toBe(200)
 
   const words = Array.from({ length: 60 }, (_, i) => ({ text: `w${i}`, start: i, end: i + 0.5 }))
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (String(init.body).includes('0: w0\\n') ? new Response('bad', { status: 400 }) : usual(url, init)))
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (String(init.body).includes('Line 0: 0 w0') ? new Response('bad', { status: 400 }) : usual(url, init)))
   const { lines } = await (await call('/api/teach', { language: 'te-IN', words })).json() as { lines: { units: unknown[] }[] }
   expect(lines.flatMap((l) => l.units)).toHaveLength(60)
   vi.stubGlobal('fetch', async () => new Response('bad', { status: 400 }))

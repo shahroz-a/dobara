@@ -1,5 +1,5 @@
 import { LANGUAGES, canSpeak, type Check, type Heard, type Lesson, type Reply, type Word } from '../src/types'
-import { REPLIES_SCHEMA, REPLY_SCHEMA, numbered, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift, spoken, wordsPrompt, wordsSchema } from './learn'
+import { REPLIES_SCHEMA, REPLY_SCHEMA, breaths, laidOut, notesPrompt, notesSchema, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift, spoken } from './learn'
 
 export interface SarvamEnv {
   SARVAM_API_KEY?: string
@@ -65,8 +65,8 @@ export class Sarvam {
     const [lines, replies] = await Promise.all([
       Promise.all(all.map(async ([a, b]) => {
         const some = words.slice(a, b)
-        const out = await this.ask(wordsPrompt(language), numbered(some), 'words', wordsSchema(some.length), 4096).catch((e) => { lost.push(e); return { words: {} } })
-        return shift(readLines(out.words, some.map((w) => w.text)), a)
+        const out = await this.ask(notesPrompt(language), laidOut(some), 'notes', notesSchema(some.length, breaths(some).length), 4096).catch((e) => { lost.push(e); return {} })
+        return shift(readLines(out, some), a)
       })),
       // The note is still worth learning from if no reply comes.
       this.ask(repliesPrompt(language), spoken(words), 'replies', REPLIES_SCHEMA, 700).then((r) => readReplies(r)).catch((e) => { console.error(String(e)); return [] }),
