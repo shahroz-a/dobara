@@ -31,6 +31,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     if (url.pathname === '/api/ready') return Response.json({ ready: Boolean(env.SARVAM_API_KEY?.trim()) }, { headers: { 'cache-control': 'no-store' } })
+    if (url.pathname === '/demo.mp4') return part(request, await env.ASSETS.fetch(new Request(url, { method: request.method })))
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     if (request.method !== 'POST') return problem(405, 'wrong')
     // Other sites can't spend our credits.
@@ -90,6 +91,22 @@ export default {
 
 const problem = (status: number, reason: string) => Response.json({ reason }, { status })
 const sound = (wav: Uint8Array) => new Response(wav, { headers: { 'content-type': 'audio/wav' } })
+
+/** iPhones only play a video that can be sent a piece at a time, and static files here always come whole. */
+async function part(request: Request, whole: Response) {
+  const headers = new Headers(whole.headers)
+  headers.set('accept-ranges', 'bytes')
+  const asked = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '')
+  if (request.method !== 'GET' || !whole.ok || !asked || !(asked[1] || asked[2])) return new Response(whole.body, { status: whole.status, headers })
+  const file = await whole.arrayBuffer()
+  const size = file.byteLength
+  const from = asked[1] ? Number(asked[1]) : Math.max(0, size - Number(asked[2]))
+  const to = asked[1] && asked[2] ? Math.min(Number(asked[2]), size - 1) : size - 1
+  if (from > to) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } })
+  headers.set('content-range', `bytes ${from}-${to}/${size}`)
+  headers.set('content-length', String(to - from + 1))
+  return new Response(file.slice(from, to + 1), { status: 206, headers })
+}
 
 /** Counts calls per day, in total and per address, so the credits can't be drained. */
 export class Meter extends DurableObject<Env> {

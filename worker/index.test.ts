@@ -89,3 +89,15 @@ it('says so when Sarvam is out of credits, or turns the key away', async () => {
   vi.stubGlobal('fetch', async () => new Response('bad key', { status: 403 }))
   expect(await (await call('/api/say', { language: 'te-IN', text: 'a' })).json()).toEqual({ reason: 'key', sarvam: 403 })
 })
+
+it('sends the demo a piece at a time', async () => {
+  const get = async (range?: string) => {
+    const res = await (worker.fetch as (r: Request, e: never) => Promise<Response>)(new Request('https://app.test/demo.mp4', { headers: range ? { range } : {} }), env({ ASSETS: { fetch: async () => new Response('0123456789') } }))
+    return [res.status, res.headers.get('content-range'), await res.text()]
+  }
+  expect(await get()).toEqual([200, null, '0123456789'])
+  expect(await get('bytes=0-1')).toEqual([206, 'bytes 0-1/10', '01'])
+  expect(await get('bytes=7-')).toEqual([206, 'bytes 7-9/10', '789'])
+  expect(await get('bytes=-3')).toEqual([206, 'bytes 7-9/10', '789'])
+  expect(await get('bytes=20-')).toEqual([416, 'bytes */10', ''])
+})

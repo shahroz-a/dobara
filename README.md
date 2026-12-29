@@ -4,6 +4,8 @@
 
 **Try it:** https://resolution.shahroz.workers.dev
 
+**Watch the demo:** https://resolution.shahroz.workers.dev/demo
+
 Built for the Sarvam Year-End Hackathon, in the **Learn a New Skill** track.
 
 ## Why
