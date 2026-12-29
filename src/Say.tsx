@@ -4,7 +4,7 @@ import { decode, player, record, type Recording } from './audio'
 import { Back } from './icons'
 import { canSpeak, type Check, type Reply } from './types'
 
-type State = { at: 'ready' | 'recording' | 'checking' } | { at: 'done'; result: Check; take: Blob } | { at: 'problem'; words: string }
+type State = { at: 'ready' | 'recording' | 'checking' } | { at: 'done'; result: Check; take: Blob } | { at: 'problem'; words: string; mic?: boolean }
 
 /** Practise one line, see whether they'd understand it, then send it in your own voice. */
 export function SayScreen({ reply, language, back }: { reply: Reply; language: string; back: () => void }) {
@@ -22,11 +22,14 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
   const listen = (rate: number) => { if (example) player.play(example, rate) }
   const listenTo = (word: string) => void say(language, word).then((b) => player.play(b, 0.8), () => {})
   const start = async () => {
-    try { recording.current = await record(); setState({ at: 'recording' }) } catch { setState({ at: 'problem', words: new Problem('mic').message }) }
+    try { recording.current = await record(); setState({ at: 'recording' }) } catch { setState({ at: 'problem', words: new Problem('mic').message, mic: true }) }
   }
   const stop = async () => {
     const take = await recording.current!.stop()
     recording.current = undefined
+    await judge(take)
+  }
+  const judge = async (take: Blob) => {
     setState({ at: 'checking' })
     try {
       const { words } = await hear(await decode(take), language)
@@ -34,7 +37,7 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
     } catch (e) { setState({ at: 'problem', words: why(e) }) }
   }
   const send = async (take: Blob) => {
-    const file = new File([take], take.type.includes('mp4') ? 'reply.m4a' : 'reply.webm', { type: take.type })
+    const file = take instanceof File ? take : new File([take], take.type.includes('mp4') ? 'reply.m4a' : 'reply.webm', { type: take.type })
     if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {})
     const a = document.createElement('a')
     a.href = URL.createObjectURL(file)
@@ -75,7 +78,15 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
               <button className="main" onClick={() => (state.result.ok ? send(state.take) : start())}>{state.result.ok ? (shares ? 'Send it' : 'Save it') : 'Say it again'}</button>
               <button className="plain" onClick={() => (state.result.ok ? start() : send(state.take))}>{state.result.ok ? 'Say it again' : shares ? 'Send it anyway' : 'Save it anyway'}</button>
             </>
-          ) : <button className="main" onClick={start}>Say it</button>}
+          ) : (
+            <>
+              <button className="main" onClick={start}>Say it</button>
+              {/* Some in-app browsers never give the microphone, but a recording from the phone still works. */}
+              {state.at === 'problem' && state.mic && <label className="main quiet">Choose a recording
+                <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac" onChange={(e) => { const f = e.target.files?.[0]; if (f) void judge(f) }} />
+              </label>}
+            </>
+          )}
       </footer>
     </div>
   )
