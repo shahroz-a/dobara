@@ -1,5 +1,5 @@
 import { LANGUAGES, canSpeak, type Check, type Heard, type Lesson, type Reply, type Word } from '../src/types'
-import { LINES_SCHEMA, REPLIES_SCHEMA, REPLY_SCHEMA, linesPrompt, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift } from './learn'
+import { LINES_SCHEMA, REPLIES_SCHEMA, REPLY_SCHEMA, linesPrompt, lumped, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift } from './learn'
 
 export interface SarvamEnv {
   SARVAM_API_KEY?: string
@@ -66,8 +66,13 @@ export class Sarvam {
     const [lines, replies] = await Promise.all([
       Promise.all(all.map(async ([a, b]) => {
         const some = words.slice(a, b).map((w) => w.text)
-        const out = await this.ask(linesPrompt(language), some.map((w, i) => `${i}: ${w}`).join('\n'), 'lines', LINES_SCHEMA, 4096).catch((e) => { lost.push(e); return { lines: [] } })
-        return shift(readLines(out.lines, some), a)
+        const go = (more = '') => this.ask(linesPrompt(language), some.map((w, i) => `${i}: ${w}`).join('\n') + more, 'lines', LINES_SCHEMA, 4096)
+        try {
+          let { lines } = await go()
+          // Asked for words, it sometimes hands back whole sentences. One firmer ask puts that right.
+          if (lumped(lines)) lines = await go('\n\nOne unit per word. No unit may cover more than 3 words.').then((r) => (lumped(r.lines) < lumped(lines) ? r.lines : lines), () => lines)
+          return shift(readLines(lines, some), a)
+        } catch (e) { lost.push(e); return shift(readLines([], some), a) }
       })),
       // The note is still worth learning from if no reply comes.
       this.ask(repliesPrompt(language), note, 'replies', REPLIES_SCHEMA, 700).then((r) => readReplies(r.replies)).catch((e) => { console.error(String(e)); return [] }),

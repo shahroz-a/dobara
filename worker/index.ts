@@ -30,7 +30,7 @@ class Bad extends Error {}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
-    if (url.pathname === '/api/ready') return Response.json({ ready: Boolean(env.SARVAM_API_KEY?.trim()), unknown: unknown(env) }, { headers: { 'cache-control': 'no-store' } })
+    if (url.pathname === '/api/ready') return Response.json({ ready: Boolean(env.SARVAM_API_KEY?.trim()) }, { headers: { 'cache-control': 'no-store' } })
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     if (request.method !== 'POST') return problem(405, 'wrong')
     // Other sites can't spend our credits.
@@ -82,14 +82,11 @@ export default {
       if (e instanceof Bad || e instanceof SyntaxError) return problem(400, 'wrong')
       console.error(String(e))
       // Out of credits or over Sarvam's own limit reads the same to the person: not now.
-      return problem(502, e instanceof SarvamError && [402, 429].includes(e.status) ? 'limit' : 'lost')
+      const status = e instanceof SarvamError ? e.status : undefined
+      return Response.json({ reason: [402, 429].includes(status!) ? 'limit' : [401, 403].includes(status!) ? 'key' : 'lost', sarvam: status }, { status: 502 })
     }
   },
 } satisfies ExportedHandler<Env>
-
-/** How many settings have a name this app doesn't know, which is what a mistyped key name looks like. A count only, never a name or a value. */
-const KNOWN = ['CALLS_PER_DAY', 'CALLS_PER_PERSON', 'SARVAM_API_KEY', 'SARVAM_URL', 'VOICE_MODEL', 'VOICE_SPEAKER']
-const unknown = (env: Env) => Object.entries(env).filter(([name, value]) => typeof value === 'string' && !KNOWN.includes(name)).length
 
 const problem = (status: number, reason: string) => Response.json({ reason }, { status })
 const sound = (wav: Uint8Array) => new Response(wav, { headers: { 'content-type': 'audio/wav' } })

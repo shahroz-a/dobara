@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { parts, readLines, readReplies, shift } from './learn'
+import { lumped, parts, readLines, readReplies, shift } from './learn'
 import { timed } from './sarvam'
 
 const words = ['a', 'b', 'c', 'd', 'e']
@@ -30,4 +30,11 @@ it('cuts a long note at the longest pause and loses nothing', () => {
 it('gives untimed words a share of the gap', () => {
   expect(timed([{ text: 'a', start: 0, end: 1 }, { text: 'b' }, { text: 'c', start: null, end: null }, { text: 'd', start: 3, end: 4 }], 4).map((w) => [w.start, w.end])).toEqual([[0, 1], [1, 2], [2, 3], [3, 4]])
   expect(timed([{ text: 'a' }, { text: ' ' }, { text: 'b' }], 2).map((w) => w.end)).toEqual([1, 2])
+})
+it('never leaves a whole sentence as one tap', () => {
+  const lump = [{ english: 'x', units: [{ from: 0, to: 4, roman: 'v w x y z', meaning: 'm' }] }]
+  expect(lumped(lump)).toBe(5)
+  expect(readLines(lump, words)[0].units.map((u) => u.roman)).toEqual(['v', 'w', 'x', 'y', 'z'])
+  expect(lumped([{ units: [unit(0, 2)] }, {}])).toBe(0)
+  expect(lumped(null)).toBe(0)
 })

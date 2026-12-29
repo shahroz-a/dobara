@@ -3,6 +3,7 @@ import type { Check, Heard, Lesson, Reply } from './types'
 
 const WORDS: Record<string, string> = {
   off: 'The voice service isn’t connected yet.',
+  key: 'The voice service didn’t accept the app’s key.',
   limit: 'That’s all it can take today. Try again tomorrow.',
   quiet: 'I couldn’t hear any words in that one.',
   file: 'That file didn’t open. Try a voice note or a recording.',
