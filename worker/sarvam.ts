@@ -46,7 +46,7 @@ export class Sarvam {
   private async ask(system: string, user: string, name: string, schema: object, size: number) {
     const messages = [{ role: 'system', content: system }, { role: 'user', content: user }]
     const go = async (format: object) => {
-      const res = await this.post('/v1/chat/completions', JSON.stringify({ model: 'sarvam-105b', messages, temperature: 0.2, max_tokens: size, reasoning_effort: null, response_format: format }), 45000)
+      const res = await this.post('/v1/chat/completions', JSON.stringify({ model: 'sarvam-105b', messages, temperature: 0, max_tokens: size, reasoning_effort: null, response_format: format }), 45000)
       const body = await res.json<{ choices: { message: { content: string } }[] }>()
       return parse(body.choices[0].message.content)
     }
