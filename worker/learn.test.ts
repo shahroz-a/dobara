@@ -29,7 +29,7 @@ it('asks for exactly the words and lines it sent', () => {
 })
 it('keeps the good replies and drops broken ones', () => {
   const reply = { text: 'x', roman: 'y', english: 'z' }
-  expect(readReplies({ answer: reply, question: { text: '' }, love: null })).toEqual([reply])
+  expect(readReplies({ answer: reply, question: { text: '' }, love: { ...reply, text: 'x/y' } })).toEqual([reply])
   expect(readReplies({})).toEqual([])
 })
 it('cuts a long note at the longest pause and loses nothing', () => {

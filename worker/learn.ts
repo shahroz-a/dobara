@@ -29,13 +29,13 @@ asked: what the sender asks or tells them, in English, in one line.
 answer: answers what the sender asked. The person answering is the one who was asked: if the note says "when are you coming home?", they are the one coming home.
 question: asks the sender something kind about the sender's own day or health.
 love: simply loving, like missing them.
-Each is one short spoken sentence, at most 8 words, in everyday ${languageName(language)} that a learner can say, polite to an elder. Never address the sender by a relation like mother or brother, because you don't know who it is. You don't know whether the person answering is a man or a woman, so use wording that suits both.
+Each is one short spoken sentence, at most 8 words, in everyday ${languageName(language)} that a learner can say, polite to an elder. Never address the sender by a relation like mother or brother, because you don't know who it is. You don't know whether the person answering is a man or a woman, so use wording that suits both, like "aana hai" in Hindi. Never write two forms with a slash.
 english: the meaning. text: in the language's own script. roman: the same in simple Latin letters, no accents.
 Example, in Hindi, for "खाना खाया / घर कब आओगे": {"asked":"Whether they have eaten, and when they are coming home","answer":{"english":"Yes, I've eaten. I'm coming soon.","text":"हाँ, खा लिया। जल्दी आना है।","roman":"haan, kha liya. jaldi aana hai."},"question":{"english":"How is your health?","text":"आपकी तबीयत कैसी है?","roman":"aapki tabiyat kaisi hai?"},"love":{"english":"I miss you a lot.","text":"आपकी बहुत याद आती है।","roman":"aapki bahut yaad aati hai."}}
 ${SAFE}`
 
 export const replyPrompt = (language: string) => `Someone wants to say something to their family in ${languageName(language)}. You get the voice note they are answering and what they want to say, in any language.
-Turn it into one short spoken sentence in everyday ${languageName(language)}, as a learner would say it to an older relative. Keep their meaning, add nothing. If you can't tell whether they are a man or a woman, use wording that suits both.
+Turn it into one short spoken sentence in everyday ${languageName(language)}, as a learner would say it to an older relative. Keep their meaning, add nothing. If you can't tell whether they are a man or a woman, use wording that suits both, and never write two forms with a slash.
 english: the meaning. text: in the language's own script. roman: the same in simple Latin letters, no accents.
 Answer as JSON: {"english":"","text":"","roman":""}
 ${SAFE}`
@@ -48,7 +48,7 @@ type Timed = { text: string; start: number; end: number }
 /** Lines the way they were spoken: a new one after each sentence, or each pause when nothing was punctuated. A long breath is cut where it was slowest. Each is [first, last) word. */
 export function breaths(words: Timed[], most = 10): [number, number][] {
   const ends = (w: Timed) => /[.?!।]$/.test(w.text)
-  const pause = words.some(ends) ? 0.8 : 0.2
+  const pause = words.some(ends) ? Infinity : 0.2
   const gap = (i: number) => words[i].start - words[i - 1].end
   const out: [number, number][] = []
   const add = (a: number, b: number) => {
@@ -80,7 +80,8 @@ export function readLines(raw: { words?: unknown; lines?: unknown }, words: Time
 export function readReply(raw: unknown): Reply | undefined {
   const r = raw as Partial<Reply> | undefined
   const reply = { text: clip(r?.text, 160), roman: clip(r?.roman, 160), english: clip(r?.english, 160) }
-  return reply.text && reply.roman ? reply : undefined
+  // Two forms at once, like raha/rahi, can't be said.
+  return reply.text && reply.roman && !reply.text.includes('/') ? reply : undefined
 }
 export const readReplies = (raw: Record<string, unknown>): Reply[] => [raw.answer, raw.question, raw.love].flatMap((r) => readReply(r) ?? [])
 
