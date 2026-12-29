@@ -82,6 +82,8 @@
 .tall > .live { width: 100% }
 .tall :is(.keys, .main) { justify-content: center; margin-inline: auto }
 .tall .note { margin-inline: auto }
+.last > .live > p:first-child { max-width: 34em; margin-inline: auto; text-wrap: pretty }
+.landing .last { row-gap: 16px }
 .tall .tries .key { min-width: 144px }
 .tall .said { text-wrap: balance }
 .landing .tall dl { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 24px }

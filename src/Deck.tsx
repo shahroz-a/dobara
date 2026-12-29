@@ -90,7 +90,7 @@ export function Deck({ faces, knew, undo, done, close, quiet, hint }: Props) {
         </header>
       )}
       <div className="deck">
-        <p className="note ask">{card.open ? 'New word' : shown ? 'It comes round again' : face.line ? 'Do you understand it?' : 'Do you know it?'}</p>
+        <p className="note ask">{card.open ? 'New word' : shown ? 'It comes round again' : hint && !round ? 'Swipe right if you know it, left if you don’t' : face.line ? 'Do you understand it?' : 'Do you know it?'}</p>
         <div className="pile">
           {queue.length > 2 && <span className="under third" aria-hidden="true" />}
           {queue[1] && <div className="under" aria-hidden="true"><Words {...queue[1].face} /></div>}

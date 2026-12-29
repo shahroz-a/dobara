@@ -104,14 +104,14 @@ section + .plain { margin-top: 40px }
 /* One card at a time. Right if you know it, left if you don't. */
 .deck { flex: 1; display: flex; flex-direction: column; padding: 16px 0 var(--bottom) }
 .deck .ask { text-align: center }
-.pile { position: relative; flex: 1; display: grid; width: min(100%, 340px); min-height: 320px; max-height: 460px; margin: 20px auto 0 }
+.pile { position: relative; flex: 1; display: grid; width: min(100%, 340px); min-height: 320px; max-height: 460px; margin: 32px auto 12px }
 .slide, .under { display: flex; flex-direction: column; padding: 32px 24px 92px; border-radius: 34px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .07) }
-.under { position: absolute; inset: 0; transform: rotate(3.5deg) scale(.97) }
-.under.third { transform: rotate(-4deg) scale(.95) }
+.under { position: absolute; inset: 0; transform: translateX(10px) rotate(6deg) scale(.96) }
+.under.third { transform: translateX(-10px) rotate(-6deg) scale(.96) }
 .under .face { opacity: .3 }
 .slide { position: relative; padding-bottom: 24px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; transition: transform .22s ease-out; animation: up .22s ease-out }
 .slide.held { transition: none; cursor: grabbing }
-@keyframes up { from { transform: rotate(3.5deg) scale(.97) } }
+@keyframes up { from { transform: translateX(10px) rotate(6deg) scale(.96) } }
 .stamp { position: absolute; top: 20px; padding: 6px 14px; border-radius: 18px; background: #000; color: #fff; font-size: .824rem; font-weight: 500; opacity: 0 }
 .stamp.yes { left: 20px }
 .stamp.no { right: 20px }
