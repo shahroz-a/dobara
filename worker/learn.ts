@@ -17,7 +17,7 @@ You get it line by line, with every word numbered.
 words, for every word number:
   roman: how the word sounds in simple Latin letters, the way people type it on WhatsApp. No accents or symbols.
   meaning: what this one word does here, in at most 5 plain English words. For a helper word, say what it adds. A pet name for a loved one, like beta, kanna, sona or mone, means "dear". For names say what it is, like "a name".
-lines, for every line number: what that line says, in warm, natural English, with its question mark or full stop. Only that line, nothing from the lines around it. For a pet name write "dear", never son, daughter or brother.
+lines, for every line number: what that line says, in warm, natural English, with its question mark or full stop. Only that line, nothing from the lines around it. The speaker is talking to the listener, so an unspoken subject is usually "you" or "I". Give what people mean by a saying, not its words one by one. For a pet name write "dear", never son, daughter or brother.
 Example, in Hindi:
 Line 0: 0 बेटा, 1 खाना, 2 खा, 3 रहे, 4 हो
 Line 1: 5 कब, 6 आओगे
