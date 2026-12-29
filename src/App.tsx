@@ -9,7 +9,12 @@ import { MAX_SECONDS, SAMPLED, languageName, type Reply, type Unit } from './typ
 
 /** Where you are lives in the browser's history, so the phone's own back gesture works. */
 type Place = { note?: number; reply?: Reply }
-const go = (to: Place) => { history.pushState(to, ''); dispatchEvent(new PopStateEvent('popstate', { state: to })) }
+const go = (to: Place) => {
+  history.pushState(to, '')
+  dispatchEvent(new PopStateEvent('popstate', { state: to }))
+  // A new screen starts at its top, however far down the last one was.
+  requestAnimationFrame(() => scrollTo(0, 0))
+}
 
 type Busy = 'Opening it' | 'Listening to it' | 'Working out the words'
 
