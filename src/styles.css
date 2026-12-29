@@ -1,6 +1,8 @@
 /* Apple's iOS type scale and system colours (Human Interface Guidelines).
    1rem is Body, 17 points, and follows the text size set on the iPhone.
-   White, black and system greys. Red means recording, or removing. */
+   White, black and system greys. Red means recording, or removing.
+   Text comes in five sizes: 28, 22, 17, 16 and 14, regular or medium. Gaps are multiples of 4, and
+   things that belong together sit closer than things that don't. */
 :root {
   color-scheme: light;
   --label: #000;
@@ -15,7 +17,7 @@
 }
 @supports (-webkit-touch-callout: none) { :root { font: -apple-system-body; line-height: 1.294 } }
 * { box-sizing: border-box; margin: 0; padding: 0 }
-body { background: #fff; color: var(--label); letter-spacing: -.02em; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent }
+body { background: #fff; color: var(--label); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent }
 :lang(hi), :lang(bn), :lang(kn), :lang(ml), :lang(mr), :lang(od), :lang(pa), :lang(ta), :lang(te), :lang(gu), :lang(ur) { letter-spacing: 0 }
 button, input, select { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; border-radius: 0 }
 button, label.main, .pick { cursor: pointer; touch-action: manipulation }
@@ -28,81 +30,82 @@ ul, ol { list-style: none }
 
 .screen { min-height: 100dvh; max-width: 600px; margin: 0 auto; padding: 0 var(--edge); display: flex; flex-direction: column }
 main { flex: 1; padding-bottom: calc(var(--bottom) + 20px) }
-h1 { font-size: 2rem; line-height: 1.206; font-weight: 700; letter-spacing: -.012em }
-h2 { font-size: 1.176rem; line-height: 1.25; font-weight: 600 }
-.note { font-size: .882rem; line-height: 1.333; letter-spacing: -.012em; color: var(--second) }
-section { padding-top: 40px }
+h1 { font-size: 1.647rem; line-height: 1.25; font-weight: 500; letter-spacing: -.02em; text-wrap: pretty }
+h2 { font-size: 1rem; line-height: 1.375; font-weight: 500 }
+.note { font-size: .824rem; line-height: 1.45; letter-spacing: -.004em; color: var(--second) }
+section { padding-top: 56px }
 
-.home main { padding-top: calc(var(--top) + 64px) }
-.home h1 + p { padding-top: 8px; max-width: 22em }
+.home main { padding-top: calc(var(--top) + 72px) }
+.home h1 + p { padding-top: 12px; max-width: 24em; line-height: 1.5; color: var(--second); text-wrap: pretty }
 .home section:first-of-type .plain { margin-top: 8px }
 .wait { align-items: center; justify-content: center }
 .wait p { animation: breathe 1.6s ease-in-out infinite alternate }
 @keyframes breathe { to { opacity: .45 } }
 
-.main { position: relative; display: flex; align-items: center; justify-content: center; gap: .3em; width: 100%; min-height: 50px; padding: 13px 20px; border-radius: 25px; background: #000; color: #fff; font-weight: 600; text-align: center }
+.main { position: relative; display: flex; align-items: center; justify-content: center; gap: .3em; width: 100%; min-height: 50px; padding: 13px 20px; border-radius: 25px; background: #000; color: #fff; font-size: .941rem; font-weight: 500; text-align: center }
 .main.quiet { background: var(--fill); color: var(--label) }
 .main.stop { background: var(--red) }
 .main input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0 }
-.plain { min-height: 44px; padding: 11px 0; font-weight: 600; text-align: left }
+.plain { min-height: 44px; padding: 11px 0; font-size: .941rem; font-weight: 500; text-align: left }
 .red { color: var(--red) }
-.actions { display: flex; flex-direction: column; gap: 12px; padding: 28px 0 0 }
+.actions { display: flex; flex-direction: column; gap: 12px; padding: 32px 0 0 }
 .actions .plain { text-align: center }
 
-.row { display: grid; grid-template-columns: 1fr; gap: 2px; width: 100%; min-height: 44px; padding: 11px 0; border-bottom: 1px solid var(--line); text-align: left }
+.row { display: grid; grid-template-columns: 1fr; gap: 4px; width: 100%; min-height: 44px; padding: 16px 0; border-bottom: 1px solid var(--line); text-align: left }
 li:last-child > .row { border-bottom-color: transparent }
 .row.to { grid-template-columns: 1fr 16px; column-gap: 12px }
 .row.to > span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .row.to > .icon { grid-area: 1 / 2 / 3; align-self: center; color: var(--second) }
-section > h2 + ul { padding-top: 4px }
+section > h2 + ul { padding-top: 8px }
+section > h2 + .note { padding-top: 4px }
 
-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: calc(var(--top) + 12px) 0 8px; background: #fff }
-.round { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fill); font-weight: 600 }
+header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: calc(var(--top) + 16px) 0 12px; background: #fff }
+.round { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fill); font-size: .941rem; font-weight: 500 }
 .round.dark { background: #000; color: #fff }
-.pick { position: relative; min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-weight: 600 }
+.pick { position: relative; min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-weight: 500 }
 .plain.pick { width: fit-content; gap: 6px; margin-left: -12px }
 .pick select { position: absolute; inset: 0; opacity: 0; cursor: pointer }
 .pick:focus-within { outline: 2px solid #0088ff; border-radius: 22px }
 
 /* Her words, set like lyrics: the one being said is dark, the rest wait. */
-.lines { display: grid; gap: 28px; padding: 20px 0 0 }
-.said { font-size: 1.647rem; line-height: 1.357; font-weight: 700; letter-spacing: -.015em }
-.said.script { line-height: 1.5 }
-.said button { display: inline; padding: 2px 5px; margin: 0 -5px; border-radius: 8px; font: inherit; text-align: left; transition: color .2s ease-out }
+.lines { display: grid; gap: 32px; padding: 32px 0 0 }
+.said { font-size: 1.294rem; line-height: 1.5; font-weight: 500; letter-spacing: -.012em; word-spacing: .14em }
+.said.script { line-height: 1.6 }
+.said button { display: inline; padding: 3px 6px; margin: 0 -6px; border-radius: 8px; font: inherit; word-spacing: 0; text-align: left; transition: color .2s ease-out }
 .said button[aria-pressed=true] { background: var(--fill) }
 .lines.on .said { color: rgba(60, 60, 67, .45) }
 .lines.on .said .now { color: var(--label) }
-.lines .note { padding-top: 4px }
+.lines .note { padding-top: 6px }
 
 .screen:has(.dock) main { padding-bottom: 240px }
-form { display: flex; align-items: center; gap: 12px; min-height: 50px; margin-top: 8px; padding: 0 6px 0 16px; border-radius: 25px; background: var(--fill) }
+form { display: flex; align-items: center; gap: 12px; min-height: 50px; margin-top: 16px; padding: 0 6px 0 20px; border-radius: 25px; background: var(--fill) }
 form:focus-within { outline: 2px solid #0088ff }
 input { flex: 1; min-width: 0; min-height: 44px; outline: none }
 input::placeholder { color: var(--second) }
-.small { flex: none; min-height: 38px; padding: 0 16px; border-radius: 19px; background: #000; color: #fff; font-weight: 600; font-size: .882rem }
+.small { flex: none; min-height: 38px; padding: 0 16px; border-radius: 19px; background: #000; color: #fff; font-weight: 500; font-size: .824rem }
 form + .note { padding-top: 8px }
-section + .plain { margin-top: 32px }
+section + .plain { margin-top: 40px }
 
 /* Glass, because the words scroll under it. */
 .dock { position: fixed; z-index: 2; left: 50%; bottom: var(--bottom); width: min(100% - 32px, 568px); transform: translateX(-50%); padding: 12px; border-radius: 34px; background: rgba(250, 250, 250, .78); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 8px 32px rgba(0, 0, 0, .12) }
 @supports not (backdrop-filter: blur(1px)) { .dock { background: #fafafa } }
 @media (prefers-reduced-transparency: reduce) { .dock { background: #fafafa } }
-.word { padding: 8px 10px 14px }
-.word .big { font-size: 1.647rem; line-height: 1.214; font-weight: 700 }
-.word p + p { padding-top: 2px }
+.word { padding: 10px 12px 20px }
+.word .big { font-size: 1.294rem; line-height: 1.3; font-weight: 500 }
+.word p + p { padding-top: 4px }
 .keys { display: flex; align-items: center; gap: 8px }
-.key { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 22px; background: var(--fill); font-weight: 600 }
+.key { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 22px; background: var(--fill); font-size: .941rem; font-weight: 500 }
 .key[aria-pressed=true] { background: #000; color: #fff }
 .bar { flex: 3; height: 4px; margin: 0 8px; border-radius: 2px; background: var(--line); overflow: hidden }
 .hint { flex: 3; padding: 0 4px }
 .bar i { display: block; height: 100%; background: #000; transform-origin: left }
 
-.say { display: flex; flex-direction: column; justify-content: center; gap: 8px }
-.say .keys { padding-top: 20px }
+.say { display: flex; flex-direction: column; justify-content: center; gap: 12px }
+.say .keys { padding-top: 24px }
 .say .key { flex: none; min-width: 112px }
 /* A word of the reply that didn't come through. */
 .fix { display: inline; padding: 2px 6px; margin: 0 -2px; border-radius: 10px; background: var(--fill); font: inherit; letter-spacing: inherit }
-.result { min-height: 96px; padding-top: 28px }
+.result { min-height: 112px; padding-top: 32px }
 .result h2 + .note { padding-top: 4px }
 footer.actions { padding: 0 0 var(--bottom); min-height: calc(106px + var(--bottom)) }
 .toast { position: fixed; z-index: 3; left: 50%; top: calc(var(--top) + 64px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); padding: 12px 18px; border-radius: 22px; background: #000; color: #fff }
