@@ -26,7 +26,7 @@ const SPOKEN = ['hi-IN', 'bn-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od-IN', 'pa-IN', '
 export const canSpeak = (code: string) => SPOKEN.includes(code)
 
 /** Languages with a sample to try. */
-export const SAMPLED = SPOKEN.filter((code) => code !== 'en-IN')
+export const SAMPLED = SPOKEN.filter((code) => code !== 'en-IN').sort((a, b) => LANGUAGES[a].localeCompare(LANGUAGES[b]))
 
 /** How a try went: whether they'd understand, which words of the reply didn't come through, and what was heard in Latin letters. */
 export interface Check { ok: boolean; missed: number[]; heard: string }

@@ -19,7 +19,7 @@ Many of us follow what our parents or grandparents say, but can't answer in thei
 
 Words you keep wait on the first screen with the meaning hidden, each still in the voice that said it.
 
-## What each Sarvam model does
+## Sarvam products used
 
 | Model | Job |
 | --- | --- |
@@ -37,16 +37,24 @@ Recordings stay on your phone, in the browser's own storage. To learn from a not
 
 ## Run it
 
+You need Node 22 or newer, and a Sarvam API key from [Indus](https://indus.sarvam.ai/key-management).
+
 ```sh
+git clone https://github.com/shahroz-a/resolution
+cd resolution
 npm install
+echo "SARVAM_API_KEY=your-key" > .dev.vars
 npm run build
-npm run stand-in   # a pretend Sarvam, in one terminal
-npm run server     # the app, in another
+npm run server
 ```
 
-For the real thing, put your key in `.dev.vars` as `SARVAM_API_KEY=…` and leave `SARVAM_URL` out. For the stand-in, use any key and `SARVAM_URL=http://localhost:8790`.
+Then open http://localhost:8787. `.dev.vars` is ignored by git, so the key stays on your computer.
 
-`npm test` runs the tests. Every push to `main` goes online through Cloudflare Workers.
+**Without a key:** run `npm run stand-in` in a second terminal. It is a pretend Sarvam with made-up answers. Put `SARVAM_API_KEY=any` and `SARVAM_URL=http://localhost:8790` in `.dev.vars`.
+
+**Put it online:** import the repository in Cloudflare under Workers & Pages, then add `SARVAM_API_KEY` as a secret under Settings, Variables and Secrets. Every push to `main` goes online by itself.
+
+**Tests:** `npm test`.
 
 ## Where things are
 
