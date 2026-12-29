@@ -30,12 +30,12 @@ class Bad extends Error {}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
-    if (url.pathname === '/api/ready') return Response.json({ ready: Boolean(env.SARVAM_API_KEY) }, { headers: { 'cache-control': 'no-store' } })
+    if (url.pathname === '/api/ready') return Response.json({ ready: Boolean(env.SARVAM_API_KEY?.trim()), unknown: unknown(env) }, { headers: { 'cache-control': 'no-store' } })
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     if (request.method !== 'POST') return problem(405, 'wrong')
     // Other sites can't spend our credits.
     if (request.headers.get('origin') !== url.origin) return problem(403, 'wrong')
-    if (!env.SARVAM_API_KEY) return problem(503, 'off')
+    if (!env.SARVAM_API_KEY?.trim()) return problem(503, 'off')
     if (Number(request.headers.get('content-length')) > 2_000_000) return problem(413, 'long')
 
     const who = request.headers.get('cf-connecting-ip') ?? 'local'
@@ -86,6 +86,10 @@ export default {
     }
   },
 } satisfies ExportedHandler<Env>
+
+/** How many settings have a name this app doesn't know, which is what a mistyped key name looks like. A count only, never a name or a value. */
+const KNOWN = ['CALLS_PER_DAY', 'CALLS_PER_PERSON', 'SARVAM_API_KEY', 'SARVAM_URL', 'VOICE_MODEL', 'VOICE_SPEAKER']
+const unknown = (env: Env) => Object.entries(env).filter(([name, value]) => typeof value === 'string' && !KNOWN.includes(name)).length
 
 const problem = (status: number, reason: string) => Response.json({ reason }, { status })
 const sound = (wav: Uint8Array) => new Response(wav, { headers: { 'content-type': 'audio/wav' } })

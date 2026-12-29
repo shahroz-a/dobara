@@ -78,6 +78,11 @@ it('turns away other sites, bad input, no key, and too many calls', async () => 
   expect((await call('/api/say', { language: 'te-IN', text: 'a' }, e)).status).toBe(429)
   expect(sent).toHaveLength(3)
 })
+it('says whether the key is in, and hints at a mistyped name without showing it', async () => {
+  const ready = async (e: never) => (await (worker.fetch as (r: Request, e: never) => Promise<Response>)(new Request('https://app.test/api/ready'), e)).json()
+  expect(await ready(env({ SARVAM_API_KEY: ' k\n' }))).toEqual({ ready: true, unknown: 0 })
+  expect(await ready(env({ SARVAM_API_KEY: undefined, SARVAM_KEY: 'k' }))).toEqual({ ready: false, unknown: 1 })
+})
 it('says so when Sarvam is out of credits', async () => {
   vi.stubGlobal('fetch', async () => new Response('no credits', { status: 402 }))
   expect(await (await call('/api/say', { language: 'te-IN', text: 'a' })).json()).toEqual({ reason: 'limit' })

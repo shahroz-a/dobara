@@ -19,7 +19,7 @@ export class Sarvam {
   private async post(path: string, body: BodyInit, ms: number, waits = [500, 1500]): Promise<Response> {
     const res = await fetch((this.env.SARVAM_URL || 'https://api.sarvam.ai') + path, {
       method: 'POST', body, signal: AbortSignal.timeout(ms),
-      headers: { 'api-subscription-key': this.env.SARVAM_API_KEY!, ...(typeof body === 'string' && { 'content-type': 'application/json' }) },
+      headers: { 'api-subscription-key': this.env.SARVAM_API_KEY!.trim(), ...(typeof body === 'string' && { 'content-type': 'application/json' }) },
     })
     if (res.ok) return res
     const why = (await res.text()).slice(0, 300)
