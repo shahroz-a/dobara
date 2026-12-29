@@ -24,7 +24,7 @@ beforeEach(() => {
     if (url.endsWith('/transliterate')) return Response.json({ transliterated_text: 'ka' })
     if (url.endsWith('/text-to-speech')) return Response.json({ audios: [btoa('RIFF')] })
     const name = body.response_format.json_schema?.name
-    return Response.json({ choices: [{ message: { content: JSON.stringify(name === 'replies' ? { answer: { text: 'అవును', roman: 'avunu', english: 'yes' } } : { words: { 0: { roman: 'annam', meaning: 'rice' } }, lines: { 0: 'Rice' } }) } }] })
+    return Response.json({ choices: [{ message: { content: JSON.stringify(name === 'replies' ? { answer: { text: 'అవును', roman: 'avunu', english: 'yes' } } : { words: { 0: { roman: 'annam', meaning: 'rice' } }, lines: { 0: { literal: 'Rice', natural: 'Rice' } } }) } }] })
   })
 })
 afterEach(() => vi.unstubAllGlobals())

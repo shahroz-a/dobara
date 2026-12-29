@@ -20,7 +20,7 @@ it('breaks lines where the speaker paused, and cuts a long breath', () => {
   expect(laidOut(words)).toBe('Line 0: 0 a, 1 b\nLine 1: 2 c, 3 d, 4 e')
 })
 it('makes every word its own tap, whatever the model sends', () => {
-  const good = readLines({ words: { 0: { roman: 'r', meaning: 'm' } }, lines: { 0: 'One.', 1: 'Two.' } }, words)
+  const good = readLines({ words: { 0: { roman: 'r', meaning: 'm' } }, lines: { 0: { literal: 'x', natural: 'One.' }, 1: { natural: 'Two.' } } }, words)
   expect(good.map((l) => [l.english, l.units.map((u) => u.roman).join(' ')])).toEqual([['One.', 'r b'], ['Two.', 'c d e']])
   for (const raw of [{}, { words: null, lines: 'x' }, { words: [], lines: [5] }, { words: { 0: null, 9: {} } }]) expect(readLines(raw, words).flatMap((l) => l.units).map((u) => u.from)).toEqual([0, 1, 2, 3, 4])
 })
