@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { howTo } from './howTo'
 import { cut, decode, player, seconds, span, timedBy, wav } from './audio'
-import { Next, Pause, Play } from './icons'
+import { LinkedIn, Next, Pause, Play, X } from './icons'
 import { Deck, type Face } from './Deck'
 import { examples, reply, SARVAM, SCRIPT, tries, WORDS } from './landing.data'
 import { Again } from './Again'
@@ -204,7 +204,13 @@ export function Landing() {
           </div>
         </section>
       </main>
-      <footer className="note">Built for the Sarvam Year-End Hackathon.</footer>
+      <footer className="note">
+        <p>Built for the Sarvam Year-End Hackathon by <a className="by" href="https://shahrozahmad.com">Shahroz Ahmad</a></p>
+        <p className="social">
+          <a href="https://www.linkedin.com/in/shahroz-a/" aria-label="Shahroz Ahmad on LinkedIn"><LinkedIn size={18} /></a>
+          <a href="https://x.com/beatsbyshaz" aria-label="Shahroz Ahmad on X"><X size={17} /></a>
+        </p>
+      </footer>
     </div>
   )
 }
