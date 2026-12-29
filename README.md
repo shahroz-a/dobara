@@ -24,7 +24,7 @@ Words you keep wait on the first screen with the meaning hidden, each still in t
 | Model | Job |
 | --- | --- |
 | **Saaras v4** | Finds the language, writes the words down, and times each one, which is what makes a word tappable. It also hears your reply. |
-| **Sarvam 105B** | Groups the words into units that mean something, explains each in context, and writes replies a learner can say. |
+| **Sarvam 105B** | Explains each word as it is used in that sentence, puts the sentences in English, and writes replies a learner can say. |
 | **Bulbul** | Says a reply so you know how it sounds, in 11 languages. |
 | **Prism** | Decides whether your family would understand what you said, and which words didn't come through. |
 | **Transliterate** | Writes what it heard you say in Latin letters, so you can read your own slip. |

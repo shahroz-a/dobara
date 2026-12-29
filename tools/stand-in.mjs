@@ -3,11 +3,10 @@
 import { createServer } from 'node:http'
 
 const words = 'కన్నా, ఎలా ఉన్నావు? అన్నం తిన్నావా? పండక్కి ఇంటికి ఎప్పుడు వస్తున్నావు?'.split(' ')
-const lines = [
-  { english: 'How are you, dear?', units: [[0, 0, 'kanna', 'dear, for a child'], [1, 2, 'ela unnavu', 'how are you']] },
-  { english: 'Have you eaten?', units: [[3, 3, 'annam', 'rice, a meal'], [4, 4, 'tinnava', 'did you eat']] },
-  { english: 'When are you coming home for the festival?', units: [[5, 5, 'pandakki', 'for the festival'], [6, 6, 'intiki', 'to the house'], [7, 7, 'eppudu', 'when'], [8, 8, 'vastunnavu', 'are you coming']] },
-].map((l) => ({ ...l, units: l.units.map(([from, to, roman, meaning]) => ({ from, to, roman, meaning })) }))
+const told = [
+  ['kanna', 'dear'], ['ela', 'how'], ['unnavu', 'are you', 'How are you, dear?'], ['annam', 'rice, a meal'], ['tinnava', 'did you eat', 'Have you eaten?'],
+  ['pandakki', 'for the festival'], ['intiki', 'to the house'], ['eppudu', 'when'], ['vastunnavu', 'are you coming', 'When are you coming home for the festival?'],
+].map(([roman, meaning, sentence = '']) => ({ roman, meaning, sentence }))
 const replies = [
   { text: 'తిన్నాను అమ్మా', roman: 'tinnanu amma', english: 'I’ve eaten, Mom' },
   { text: 'మీరు తిన్నారా?', roman: 'meeru tinnara?', english: 'Have you eaten?' },
@@ -43,7 +42,7 @@ createServer(async (req, res) => {
   if (req.url === '/transliterate') return json({ transliterated_text: 'tvaralo' })
   if (req.url === '/v1/chat/completions') {
     const name = JSON.parse(body).response_format.json_schema?.name
-    const out = { lines: { lines }, replies: { replies }, reply: replies[2] }[name]
+    const out = { words: { words: { ...told } }, replies: { answer: replies[0], question: replies[1], love: replies[2] }, reply: replies[2] }[name]
     return json({ choices: [{ message: { content: JSON.stringify(out) } }] })
   }
   json({}, 404)
