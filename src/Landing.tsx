@@ -205,10 +205,10 @@ export function Landing() {
         </section>
       </main>
       <footer className="note">
-        <p>Built for the Sarvam Year-End Hackathon by <a className="by" href="https://shahrozahmad.com">Shahroz Ahmad</a></p>
+        <p>Built for the Sarvam Year-End Hackathon by <a className="by" href="https://shahrozahmad.com" target="_blank" rel="noopener">Shahroz Ahmad</a></p>
         <p className="social">
-          <a href="https://www.linkedin.com/in/shahroz-a/" aria-label="Shahroz Ahmad on LinkedIn"><LinkedIn size={18} /></a>
-          <a href="https://x.com/beatsbyshaz" aria-label="Shahroz Ahmad on X"><X size={17} /></a>
+          <a href="https://www.linkedin.com/in/shahroz-a/" target="_blank" rel="noopener" aria-label="Shahroz Ahmad on LinkedIn"><LinkedIn size={18} /></a>
+          <a href="https://x.com/beatsbyshaz" target="_blank" rel="noopener" aria-label="Shahroz Ahmad on X"><X size={17} /></a>
         </p>
       </footer>
     </div>
