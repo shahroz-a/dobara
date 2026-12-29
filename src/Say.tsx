@@ -66,7 +66,7 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
           </div>
         )}
         <div className="result" aria-live="polite">
-          {state.at === 'done' && <><h2>{state.result.ok ? 'They’d understand you' : 'Not quite yet'}</h2>{!state.result.ok && <p className="note">It sounded like “{state.result.heard}”.{missed.length > 0 && speaks && ' Tap a marked word to hear it.'}</p>}</>}
+          {state.at === 'done' && <><h2>{state.result.ok ? 'They’d understand you' : 'Not quite yet'}</h2>{!state.result.ok && <p className="note">It sounded like “{state.result.heard.replace(/[.,?!।]+$/, '')}”.{missed.length > 0 && speaks && ' Tap a marked word to hear it.'}</p>}</>}
           {state.at === 'problem' && <p>{state.words}</p>}
         </div>
       </main>
