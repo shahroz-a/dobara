@@ -2,9 +2,9 @@
 
 *Dobara* means "again". It helps you learn the language wherever you are, from what the people around you really say: your landlord, a neighbour, a friend, your family.
 
-**Try it:** https://resolution.shahroz.workers.dev
+**Try it:** https://dobara.shahroz.workers.dev
 
-**Watch the demo:** https://resolution.shahroz.workers.dev/demo
+**Watch the demo:** https://dobara.shahroz.workers.dev/demo
 
 Built for the Sarvam Year-End Hackathon, in the **Learn a New Skill** track.
 
