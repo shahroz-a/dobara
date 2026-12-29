@@ -32,7 +32,7 @@ ul, ol { list-style: none }
 main { flex: 1; padding-bottom: calc(var(--bottom) + 20px) }
 h1 { font-size: 1.647rem; line-height: 1.25; font-weight: 500; letter-spacing: -.02em; text-wrap: pretty }
 h2 { font-size: 1rem; line-height: 1.375; font-weight: 500 }
-.note { font-size: .824rem; line-height: 1.45; letter-spacing: -.004em; color: var(--second) }
+.note { text-wrap: pretty; font-size: .824rem; line-height: 1.45; letter-spacing: -.004em; color: var(--second) }
 section { padding-top: 56px }
 
 .home main { padding-top: calc(var(--top) + 72px) }
@@ -69,9 +69,9 @@ header { position: sticky; top: 0; z-index: 1; display: flex; align-items: cente
 
 /* Her words, set like lyrics: the one being said is dark, the rest wait. */
 .lines { display: grid; gap: 32px; padding: 32px 0 0 }
-.said { font-size: 1.294rem; line-height: 1.5; font-weight: 500; letter-spacing: -.012em; word-spacing: .14em }
+.said { font-size: 1.294rem; line-height: 1.5; font-weight: 500; letter-spacing: -.012em; word-spacing: .15em }
 .said.script { line-height: 1.6 }
-.said button { display: inline; padding: 3px 6px; margin: 0 -6px; border-radius: 8px; font: inherit; word-spacing: 0; text-align: left; transition: color .2s ease-out }
+.said button { display: inline; padding: 3px 4px; margin: 0 -4px; border-radius: 8px; font: inherit; word-spacing: 0; text-align: left; transition: color .2s ease-out }
 .said button[aria-pressed=true] { background: var(--fill) }
 .lines.on .said { color: rgba(60, 60, 67, .45) }
 .lines.on .said .now { color: var(--label) }
