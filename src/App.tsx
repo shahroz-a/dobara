@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { hear, Problem, sample, teach, why } from './api'
 import { cut, decode, player, seconds, span, wav } from './audio'
 import { howTo } from './howTo'
-import { Down, Next } from './icons'
+import { Down, Mic, Next } from './icons'
 import { LearnScreen, Progress } from './Learn'
 import { listen, Live, type Listening } from './live'
 import { Ear, NoteScreen } from './Note'
@@ -144,7 +144,7 @@ export function App() {
     if (heard) return <><NoteScreen note={heard} live={finish} back={() => history.back()} keep={(first) => setHeard(toggleKept(heard, first))} relearn={() => {}} reply={() => {}} remove={() => {}} />{toast}</>
     return (
       <div className="screen">
-        <main className="say"><h1>Go on, I’m listening.</h1><p className="note">What they say shows up here, line by line. Tap a word while they talk. Silence isn’t kept.</p></main>
+        <main className="say"><h1>Go on, I’m listening.</h1><p className="note">What they say shows up here in their words and in English, line by line. Tap a word while they talk. Silence isn’t kept.</p></main>
         <footer className="dock"><Ear done={finish} /></footer>
         {toast}
       </div>
@@ -194,14 +194,14 @@ export function App() {
         )}
         <section className="add">
           {words.length > 0 && <h2>Add something you heard</h2>}
-          <div className="three">
-            <label className={words.length ? 'main quiet' : 'main'}>{words.length ? 'Voice note' : 'Choose a voice note'}
+          <div className="ways">
+            <button className={up.length ? 'main quiet' : 'main'} onClick={start}><Mic size={20} />Record live</button>
+            <p className="note">See what they say in English while they talk. Ask them first.</p>
+            <label className="main quiet">Voice note
               <input type="file" aria-label="Choose a voice note" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void learn(() => f) }} />
             </label>
-            <button className="main quiet" onClick={start}>Listen</button>
-            <button className="main quiet" onClick={() => go({ paste: true })}>Paste</button>
+            <button className="main quiet" onClick={() => go({ paste: true })}>Paste text</button>
           </div>
-          <p className="note">Ask before you listen in.</p>
           {problem && <p className="note" role="alert">{problem}</p>}
         </section>
         {notes.every((n) => n.sample) && (

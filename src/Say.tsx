@@ -27,7 +27,15 @@ export function SayScreen({ reply, language, back, own, next }: Props) {
     return () => { here = false; recording.current?.cancel(); player.stop() }
   }, [language, reply.text, speaks])
 
-  const listen = (rate: number) => { if (example) player.play(example, rate) }
+  // The first try can fail quietly, so a tap asks again and says so if it still doesn't come.
+  const listen = async (rate: number) => {
+    try {
+      player.ready()
+      const sound = example ?? await say(language, reply.text)
+      setExample(sound)
+      void player.play(sound, rate)
+    } catch (e) { setState({ at: 'problem', words: why(e) }) }
+  }
   const listenTo = (word: string) => void say(language, word).then((b) => player.play(b, 0.8), () => {})
   const start = async () => {
     try { recording.current = await record(); setState({ at: 'recording' }) } catch { setState({ at: 'problem', words: new Problem('mic').message, mic: true }) }
@@ -70,8 +78,8 @@ export function SayScreen({ reply, language, back, own, next }: Props) {
         <p className="note">{reply.english}</p>
         {(speaks || own) && (
           <div className="keys">
-            <button className="key" disabled={!example || state.at === 'recording'} onClick={() => listen(1)}>Listen</button>
-            <button className="key" disabled={!example || state.at === 'recording'} onClick={() => listen(0.7)}>Slowly</button>
+            <button className="key" disabled={state.at === 'recording'} onClick={() => listen(1)}>Listen</button>
+            <button className="key" disabled={state.at === 'recording'} onClick={() => listen(0.7)}>Slowly</button>
           </div>
         )}
         <div className="result" aria-live="polite">

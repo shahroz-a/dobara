@@ -4,7 +4,7 @@ import { cut, decode, player, seconds, span, timedBy, wav } from './audio'
 import { Next, Pause, Play } from './icons'
 import { Deck, type Face } from './Deck'
 import { examples, reply, SARVAM, SCRIPT, tries, WORDS } from './landing.data'
-import { Curve } from './Curve'
+import { Again } from './Again'
 import { Speaking } from './Speaking'
 import noteSound from './sounds/note.flac?url'
 import rightSound from './sounds/right.flac?url'
@@ -167,9 +167,9 @@ export function Landing() {
         <section className="tall">
           <div className="about">
             <h2>It comes back before you forget.</h2>
-            <p>A translator tells you once. Dobara means “again”: every word returns, later each time you still know it. Miss one and it’s back tomorrow.</p>
+            <p>Dobara means “again”. A word you learn today returns as a card tomorrow, then later and later. Miss it and it’s back the next day.</p>
           </div>
-          <Curve />
+          <Again />
         </section>
 
         <section>
@@ -198,7 +198,7 @@ export function Landing() {
             <h2>Start with what you didn’t catch.</h2>
           </div>
           <div className="live">
-            <p>Let it listen while someone talks, once they say it’s fine. Paste a message to hear it out loud. Or add a voice note. {howTo(navigator.userAgent)}</p>
+            <p>Record live while someone talks, once they say it’s fine, and read it in English as they go. Paste a message to hear it out loud. Or add a voice note. {howTo(navigator.userAgent)}</p>
             <a className="main" href="/app">Open Dobara</a>
             <p className="note">Recordings stay on your device. To learn from a note, its sound goes through our server to Sarvam. Our server keeps no sound and no words.</p>
           </div>

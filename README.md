@@ -16,8 +16,8 @@ Move from Delhi to Bengaluru and your landlord speaks Kannada. Move to Pune and 
 
 1. **Bring what they said.** Three ways:
    - Add a voice note. On Android, share it straight from WhatsApp.
-   - **Listen:** leave it open while someone talks, once they say it's fine. Each sentence shows up as they finish it, and you can tap a word while they go on.
-   - **Paste:** a message you got, in its own script or typed in Latin letters, is read out loud. Or write in your own language and hear it in theirs.
+   - **Record live:** leave it open while someone talks, once they say it's fine. Each sentence shows up in English as they finish it, and you can tap a word while they go on.
+   - **Paste text:** a message you got, in its own script or typed in Latin letters, is read out loud. Or write in your own language and hear it in theirs.
 2. **Tap a word.** You hear that moment of *their* recording again, as said or slowly, with what it means there. Read it in Latin letters or in their script.
 3. **Learn it in cards.** Five new words at a time, each in the voice that said it. Swipe through them once to meet them. Then they come back with the meaning hidden: swipe right if you know it, left if you don't. Left shows you what it means, and the card comes round again. After the words come the whole sentences they were said in, and then you say one yourself.
 4. **Hear it without the English.** Once you know every word in a note, play it again with the translation hidden. That's the moment it was for.

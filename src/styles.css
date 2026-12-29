@@ -135,21 +135,20 @@ section + .plain { margin-top: 40px }
 .sides .main { transition: background .15s, color .15s }
 
 /* The last card: the same shape, and now it's your turn. */
-.talk { flex: none; width: min(100%, 340px); min-height: 460px; margin: 65px auto auto; padding: 32px 24px 24px; align-items: center; text-align: center; border: 1px solid var(--line); border-radius: 34px; box-shadow: 0 6px 24px rgba(0, 0, 0, .07); animation: up .22s ease-out }
+.talk { flex: none; width: min(100%, 340px); min-height: min(460px, 100dvh - 280px); margin: 32px auto auto; padding: 32px 24px 24px; align-items: center; text-align: center; border: 1px solid var(--line); border-radius: 34px; box-shadow: 0 6px 24px rgba(0, 0, 0, .07); animation: up .22s ease-out }
 .talk h1 { font-size: 1.294rem; line-height: 1.4; letter-spacing: -.012em; text-wrap: balance }
-.talk .result { min-height: 88px; padding-top: 16px }
+.talk .result { min-height: 72px; padding-top: 16px }
+.talk + .actions { padding-top: 24px }
 
 .today { display: grid; gap: 20px; padding-top: 24px }
 .today .plain.pick { margin-bottom: -12px }
 .progress { display: grid; gap: 12px }
 .progress .bar { display: block; margin: 0 }
 .progress .bar i { transition: transform .6s ease-out }
-.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
-.three label.main:not(.quiet) { grid-column: 1 / -1; margin-bottom: 4px }
-.three:has(label.main:not(.quiet)) { grid-template-columns: 1fr 1fr }
-.three .main { padding: 13px 8px }
-.add .three + .note { padding-top: 12px }
-.add h2 + .three { padding-top: 16px }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.ways > button:first-child, .ways > .note { grid-column: 1 / -1 }
+.ways > .note { padding: 2px 0 14px }
+.add h2 + .ways { padding-top: 16px }
 .head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px }
 .head .small { background: var(--fill); color: var(--label) }
 .row.side { grid-template-columns: 1fr auto; align-items: baseline; column-gap: 24px }

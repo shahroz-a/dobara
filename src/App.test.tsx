@@ -127,7 +127,7 @@ it('says plainly what went wrong', async () => {
   await add('text/plain')
   await screen.findByText(/That file didn’t open/)
   mic = false
-  fireEvent.click(screen.getByRole('button', { name: 'Listen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Record live' }))
   await screen.findByText(/needs the microphone/)
   mic = true
 })
@@ -136,7 +136,7 @@ it('reads a pasted message out loud, with its own words', async () => {
   answers['/api/read'] = () => Response.json({ language: 'te-IN', text: 'అన్నం తిన్నావా ?', audio: btoa('a') })
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => { if (url === '/api/read') asked.push(JSON.parse(init.body as string)); return answers[url.split('?')[0]]() })
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Paste' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Paste text' }))
   fireEvent.change(await screen.findByLabelText('Text to read out loud'), { target: { value: 'annam tinnava?' } })
   fireEvent.change(screen.getByLabelText('Language to read it in'), { target: { value: 'te-IN' } })
   fireEvent.click(screen.getByRole('button', { name: 'Read it out loud' }))
@@ -150,7 +150,7 @@ it('reads a pasted message out loud, with its own words', async () => {
 })
 it('shows each line while someone talks, and keeps them when you are done', async () => {
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Listen' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Record live' }))
   await screen.findByText('Go on, I’m listening.')
   speak(new Float32Array(16000 * 2))
   fireEvent.click(await screen.findByRole('button', { name: 'annam' }))
@@ -219,7 +219,7 @@ it('swipes through words, then the sentence, then you say it, and brings them ba
 })
 it('stops listening when you go back, and keeps what was said', async () => {
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Listen' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Record live' }))
   await screen.findByText('Go on, I’m listening.')
   speak(new Float32Array(16000 * 2))
   await screen.findByRole('button', { name: 'annam' })
