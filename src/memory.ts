@@ -41,7 +41,9 @@ export function wordsIn(notes: Note[], language: string): Heard[] {
     note.lines.forEach((l, line) => l.units.forEach((unit) => {
       const text = note.words.slice(unit.from, unit.to + 1).map((w) => bare(w.text)).join(' ')
       const key = keyOf(language, text)
-      if (unit.meaning && (!all.has(key) || note.kept.includes(unit.from))) all.set(key, { key, text, unit, note, line })
+      // “Lift” in a Kannada message is still lift: nothing to learn there.
+      const same = unit.meaning.toLowerCase().split(/[,;/]/).some((m) => m.trim() === unit.roman.toLowerCase())
+      if (unit.meaning && !same && (!all.has(key) || note.kept.includes(unit.from))) all.set(key, { key, text, unit, note, line })
     }))
   }
   return [...all.values()]
