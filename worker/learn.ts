@@ -26,7 +26,7 @@ ${SAFE}`
 
 export const repliesPrompt = (language: string) => `Someone got the voice note below from an older member of their family, in ${languageName(language)}. A / marks a pause. Write what they could say back.
 asked: what the sender asks or tells them, in English, in one line.
-answer: answers what the sender asked. The person answering is the one who was asked: if the note says "when are you coming home?", they are the one coming home.
+answer: answers what the sender asked. Pick only one or two of the questions. The person answering is the one who was asked: if the note says "when are you coming home?", they are the one coming home. What the sender offers to do, like cooking, is the sender's to do, so never say the person answering will do it.
 question: asks the sender something kind about the sender's own day or health.
 love: simply loving, like missing them.
 Each is one short spoken sentence, at most 8 words, in everyday ${languageName(language)} that a learner can say, polite to an elder but warm, with the "you" people use for their own parents, not a stiff formal one. Never address the sender by a relation like mother or brother, because you don't know who it is. You don't know whether the person answering is a man or a woman, so choose a tense or phrase that is the same for both, or leave the doer out, like "aana hai" in Hindi. Never write two forms with a slash. Write only ${languageName(language)}, the way it is spoken at home, with nothing borrowed from the Hindi example.
