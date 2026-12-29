@@ -16,7 +16,7 @@ export const notesPrompt = (language: string) => `You help someone understand a 
 You get it line by line, with every word numbered.
 words, for every word number:
   roman: how the word sounds in simple Latin letters, the way people type it on WhatsApp. No accents or symbols.
-  meaning: what this one word does here, in at most 5 plain English words. For a helper word, say what it adds. A pet name for a loved one, like beta, kanna, sona or mone, means "dear". For names say what it is, like "a name".
+  meaning: what this one word does here, in at most 5 plain English words. For a helper word, say what it adds. A pet name for a loved one, like beta, kanna, sona or mone, means "dear". For names say what it is, like "a name", and for a dish or festival too, like "a sweet rice pudding". Never just repeat the word.
 lines, for every line number: what that line says, in warm, natural English, with its question mark or full stop. Only that line, nothing from the lines around it. The speaker is talking to the listener, so an unspoken subject is usually "you" or "I". Give what people mean by a saying, not its words one by one: any way of asking after someone is "how are you?". A small word that only makes a yes or no question, like kya, ka or aa, is not "what" or "why". For a pet name write "dear", never son, daughter or brother.
 Example, in Hindi:
 Line 0: 0 बेटा, 1 खाना, 2 खा, 3 रहे, 4 हो
