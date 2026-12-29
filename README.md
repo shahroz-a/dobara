@@ -40,8 +40,8 @@ Recordings stay on your phone, in the browser's own storage. To learn from a not
 You need Node 22 or newer, and a Sarvam API key from [Indus](https://indus.sarvam.ai/key-management).
 
 ```sh
-git clone https://github.com/shahroz-a/resolution
-cd resolution
+git clone https://github.com/shahroz-a/dobara
+cd dobara
 npm install
 echo "SARVAM_API_KEY=your-key" > .dev.vars
 npm run build
