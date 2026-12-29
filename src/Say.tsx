@@ -63,7 +63,7 @@ export function SayScreen({ reply, language, back, own, next }: Props) {
   return (
     <div className="screen">
       <header><button className="round" onClick={back} aria-label={next ? 'Stop' : 'Back'}>{next ? <Close size={20} /> : <Back />}</button></header>
-      <main className="say">
+      <main className={next ? 'say talk' : 'say'}>
         {next && <p className="note">Now you say it</p>}
         <h1 lang={`${language}-Latn`}>{roman.map((w, i) => <Fragment key={i}>{missed.includes(i) && speaks ? <button className="fix" onClick={() => listenTo(native[i])}>{w}</button> : w}{' '}</Fragment>)}</h1>
         <p lang={language}>{reply.text}</p>

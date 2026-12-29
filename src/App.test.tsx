@@ -182,7 +182,7 @@ it('swipes through words, then the sentence, then you say it, and brings them ba
   await screen.findByText('did you eat', top)
   fireEvent.keyDown(window, { key: 'ArrowRight' })
   // Then closed. Left shows what it means, and brings it round again.
-  await screen.findByText('Do you know it?')
+  await screen.findByText(/^Swipe right if you know it/)
   expect(screen.queryByText('rice, a meal', top)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Not yet' }))
   screen.getByText('rice, a meal', top)

@@ -26,7 +26,7 @@ interface Props {
   close?: () => void
   /** On a page that shouldn't speak first, or take the space bar. */
   quiet?: boolean
-  /** The first card leans both ways by itself, until it's touched. */
+  /** The first card you're asked about leans both ways by itself, until it's touched. */
   hint?: boolean
 }
 
@@ -80,6 +80,8 @@ export function Deck({ faces, knew, undo, done, close, quiet, hint }: Props) {
   const back = () => { undo?.(was!.id!); setQueue(was!.queue); setMissed(was!.missed); setWas(undefined); setSeen(true); setRound(round + 1) }
   const last = was?.id ? was.queue[0].face : undefined
   const just = card.open || shown
+  // The first card with its meaning hidden is where swiping starts to matter.
+  const teach = hint && !was?.id && round === faces.filter((f) => f.fresh).length
 
   return (
     <>
@@ -90,11 +92,11 @@ export function Deck({ faces, knew, undo, done, close, quiet, hint }: Props) {
         </header>
       )}
       <div className="deck">
-        <p className="note ask">{card.open ? 'New word' : shown ? 'It comes round again' : hint && !round ? 'Swipe right if you know it, left if you don’t' : face.line ? 'Do you understand it?' : 'Do you know it?'}</p>
+        <p className="note ask">{card.open ? 'New word' : shown ? 'It comes round again' : teach ? 'Swipe right if you know it, left if you don’t' : face.line ? 'Do you understand it?' : 'Do you know it?'}</p>
         <div className="pile">
           {queue.length > 2 && <span className="under third" aria-hidden="true" />}
           {queue[1] && <div className="under" aria-hidden="true"><Words {...queue[1].face} /></div>}
-          <Slide key={round} single={just} hint={hint && !round && !seen} keys={!quiet} go={go} stays={!facing ? 'left' : undefined} tap={() => { if (!facing) setSeen(true); face.play() }} lean={setLean}>
+          <Slide key={round} single={just} hint={teach && !seen} keys={!quiet} go={go} stays={!facing ? 'left' : undefined} tap={() => { if (!facing) setSeen(true); face.play() }} lean={setLean}>
             <Words {...face} shown={facing} />
             <div className="hear">
               <button className="key" onClick={() => face.play()}><Play size={14} />Listen</button>
@@ -103,10 +105,10 @@ export function Deck({ faces, knew, undo, done, close, quiet, hint }: Props) {
           </Slide>
         </div>
         <p className="note last" role="status">{last && <>{last.roman} means “{last.meaning}”. <button onClick={back}>Undo</button></>}</p>
-        {just ? <div className="sides"><button className="main" onClick={() => go(true)}>Next</button></div> : (
+        {just ? <div className="sides"><button key="next" className="main" onClick={() => go(true)}>Next</button></div> : (
           <div className="sides">
-            <button className={lean < 0 ? 'main' : 'main quiet'} onClick={() => go(false)}><Back size={18} />Not yet</button>
-            <button className={lean > 0 ? 'main' : 'main quiet'} onClick={() => go(true)}>I know it<Arrow size={18} /></button>
+            <button key="no" className={lean < 0 ? 'main' : 'main quiet'} onClick={() => go(false)}><Back size={18} />Not yet</button>
+            <button key="yes" className={lean > 0 ? 'main' : 'main quiet'} onClick={() => go(true)}>I know it<Arrow size={18} /></button>
           </div>
         )}
       </div>

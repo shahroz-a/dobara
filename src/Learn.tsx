@@ -64,7 +64,7 @@ export function LearnScreen({ from, revise, memory, save, close, more, test }: P
     <div className="screen">
       <main className="finish">
         <h1>{is > was ? `${is - was} more ${is - was === 1 ? 'word is' : 'words are'} yours.` : 'Still with you.'}</h1>
-        <Progress is={is} was={was} of={from.length} />
+        <Progress is={is} was={was} of={from.length} what={test ? 'words in this note' : undefined} />
         <ul>{chosen.map((w) => memory.words[w.key] && <li key={w.key} className="row side"><span>{w.unit.roman}</span><span className="note">{back(memory.words[w.key], now)}</span></li>)}</ul>
         <p className="note">Each one comes back just before you’d forget it, and later every time you still know it.</p>
       </main>
