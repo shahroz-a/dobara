@@ -23,7 +23,7 @@ beforeEach(() => {
   history.replaceState(null, '', '/')
   next = async () => ({ stop: async () => new Blob(['a'], { type: 'audio/mp4' }), cancel: () => {} })
   answers = {
-    '/api/hear': () => Response.json({ language: 'te-IN', words: [{ text: 'అన్నం', start: 0.5, end: 1 }, { text: 'తిన్నావా', start: 1.02, end: 1.6 }] }),
+    '/api/hear': () => Response.json({ language: 'te-IN', words: [{ text: 'అన్నం', start: 0.5, end: 1 }, { text: 'తిన్నావా?', start: 1.02, end: 1.6 }] }),
     '/api/teach': () => Response.json(lesson),
     '/api/say': () => new Response('a'),
     '/api/check': () => Response.json({ ok: true, missed: [], heard: '' }),
@@ -49,6 +49,8 @@ it('turns a note into words you can tap to hear again', async () => {
   expect(played.at(-1)![2]).toBe(0.6)
   fireEvent.click(screen.getByRole('button', { name: 'Show their script' }))
   screen.getByRole('button', { name: 'అన్నం' })
+  fireEvent.click(screen.getByRole('button', { name: 'తిన్నావా?' }))
+  screen.getByText('తిన్నావా')
 })
 it('keeps a word and hides its meaning until you tap it', async () => {
   await add()

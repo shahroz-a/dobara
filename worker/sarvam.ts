@@ -35,7 +35,8 @@ export class Sarvam {
     const form = new FormData()
     form.set('file', wav, 'note.wav')
     form.set('model', 'saaras:v4')
-    form.set('mode', 'verbatim')
+    // This mode writes the punctuation, which says where sentences end better than pauses do.
+    form.set('mode', 'transcribe')
     form.set('language_code', language || 'unknown')
     form.set('timestamp_granularity', 'word')
     const body = await (await this.post('/speech-to-text', form, 30000)).json<{ transcript?: string; language_code?: string; words?: { text?: string; start?: number | null; end?: number | null }[] }>()

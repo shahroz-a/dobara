@@ -14,6 +14,10 @@ interface Props {
   remove: () => void
 }
 
+/** The comma or question mark after a word, for the Latin spelling. */
+const mark = (word: string) => (/[,.?!।]$/.exec(word)?.[0] ?? '').replace('।', '.')
+const bare = (word: string) => word.replace(/[,.?!।]+$/, '')
+
 export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) {
   const [script, setScript] = useState(false)
   const [at, setAt] = useState<number>()
@@ -81,7 +85,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
                 {l.units.map((u) => (
                   <span key={u.from}><button
                     className={now !== undefined && now >= u.from && now <= u.to ? 'now' : undefined}
-                    aria-pressed={picked?.from === u.from} onClick={() => hearUnit(u)}>{script ? native(u) : u.roman}</button>{' '}</span>
+                    aria-pressed={picked?.from === u.from} onClick={() => hearUnit(u)}>{script ? native(u) : u.roman}</button>{!script && mark(native(u))}{' '}</span>
                 ))}
               </p>
               {l.english && <p className="note">{l.english}</p>}
@@ -108,7 +112,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
           <>
             <div className="word" aria-live="polite">
               <p className="big">{picked.roman}</p>
-              <p className="note"><span lang={note.language}>{native(picked)}</span></p>
+              <p className="note"><span lang={note.language}>{bare(native(picked))}</span></p>
               {picked.meaning && <p>{picked.meaning}</p>}
             </div>
             <div className="keys">

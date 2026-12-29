@@ -70,7 +70,7 @@ header { position: sticky; top: 0; z-index: 1; display: flex; align-items: cente
 .said.script { line-height: 1.5 }
 .said button { display: inline; padding: 2px 5px; margin: 0 -5px; border-radius: 8px; font: inherit; text-align: left; transition: color .2s ease-out }
 .said button[aria-pressed=true] { background: var(--fill) }
-.lines.on .said button { color: rgba(60, 60, 67, .45) }
+.lines.on .said { color: rgba(60, 60, 67, .45) }
 .lines.on .said .now { color: var(--label) }
 .lines .note { padding-top: 4px }
 

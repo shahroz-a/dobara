@@ -8,6 +8,8 @@ const words = [at('a', 0), at('b', 0.45), at('c', 1.3), at('d', 1.75), at('e', 2
 it('breaks lines where the speaker paused, and cuts a long breath', () => {
   expect(breaths(words)).toEqual([[0, 2], [2, 5]])
   expect(breaths([at('a?', 0), at('b', 0.4)])).toEqual([[0, 1], [1, 2]])
+  // With punctuation, a short pause mid-sentence is only a breath.
+  expect(breaths([at('a,', 0), at('b?', 0.8), at('c', 1.2)])).toEqual([[0, 2], [2, 3]])
   const long = Array.from({ length: 26 }, (_, i) => at('w', i * 0.5))
   const cut = breaths(long)
   expect(cut[0][0]).toBe(0)

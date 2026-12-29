@@ -45,8 +45,10 @@ export const parse = (raw: string) => JSON.parse(raw.slice(raw.indexOf('{'), raw
 
 type Timed = { text: string; start: number; end: number }
 
-/** Lines the way they were spoken: a new one after each pause, and a long breath cut where it was slowest. Each is [first, last) word. */
-export function breaths(words: Timed[], pause = 0.2, most = 10): [number, number][] {
+/** Lines the way they were spoken: a new one after each sentence, or each pause when nothing was punctuated. A long breath is cut where it was slowest. Each is [first, last) word. */
+export function breaths(words: Timed[], most = 10): [number, number][] {
+  const ends = (w: Timed) => /[.?!।]$/.test(w.text)
+  const pause = words.some(ends) ? 0.8 : 0.2
   const gap = (i: number) => words[i].start - words[i - 1].end
   const out: [number, number][] = []
   const add = (a: number, b: number) => {
@@ -58,7 +60,7 @@ export function breaths(words: Timed[], pause = 0.2, most = 10): [number, number
     add(cut, b)
   }
   let from = 0
-  for (let i = 1; i <= words.length; i++) if (i === words.length || gap(i) >= pause || /[.?!।]$/.test(words[i - 1].text)) { add(from, i); from = i }
+  for (let i = 1; i <= words.length; i++) if (i === words.length || gap(i) >= pause || ends(words[i - 1])) { add(from, i); from = i }
   return out
 }
 
@@ -71,7 +73,7 @@ export function readLines(raw: { words?: unknown; lines?: unknown }, words: Time
   const english = (raw.lines && typeof raw.lines === 'object' ? raw.lines : {}) as Record<string, unknown>
   return breaths(words).map(([a, b], n) => ({
     english: clip(english[n], 400),
-    units: words.slice(a, b).map((w, i): Unit => ({ from: a + i, to: a + i, roman: clip(told[a + i]?.roman, 80) || w.text, meaning: clip(told[a + i]?.meaning, 60) })),
+    units: words.slice(a, b).map((w, i): Unit => ({ from: a + i, to: a + i, roman: clip(told[a + i]?.roman, 80).replace(/[.,?!]+$/, '') || w.text, meaning: clip(told[a + i]?.meaning, 60) })),
   }))
 }
 
