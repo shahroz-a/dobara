@@ -41,7 +41,7 @@
 .landing .lines { gap: 28px; padding-top: 32px }
 @media (hover: hover) {
   .landing .lines .said button:hover { background: var(--fill) }
-  .landing :is(.main, .small):hover { background: #2c2c2e }
+  .landing :is(.main:not(.quiet), .small):hover { background: #2c2c2e }
 }
 .card { margin-top: 40px; padding: 12px; border-radius: 34px; background: rgba(120, 120, 128, .08) }
 .card .word { min-height: 88px }
@@ -49,11 +49,18 @@
 .card .big span { font-size: 1rem; font-weight: 400; color: var(--second); letter-spacing: 0 }
 .card .key:not([aria-pressed=true]) { background: #fff }
 
+/* The deck, as it is in the app. */
+.cards { display: flex; flex-direction: column }
+.cards .deck { flex: none; padding: 0 }
+.cards .pile { flex: none; height: 380px }
+.cards .main { width: 100%; margin: 0; color: #fff }
+.cards .main.quiet { color: var(--label) }
+.cards > .note { padding-top: 20px; text-align: center }
+.after { display: flex; flex-direction: column; justify-content: center; min-height: 380px }
+.after ul { padding: 16px 0 24px }
+
 .landing mark { padding: 3px 6px; margin: 0 -2px; border-radius: 8px; background: var(--fill); color: inherit }
 .landing .said + .note { padding-top: 8px }
-/* The word on the left, its meaning on the right once asked for. */
-.kept .row { grid-template-columns: 1fr auto; align-items: center; column-gap: 24px }
-.kept .row span:first-child { font-weight: 500 }
 .landing .live b { font-weight: 500; color: var(--label) }
 .tries { padding-top: 28px }
 .tries .key { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px 0 16px }
@@ -80,7 +87,7 @@
   .speaking { margin-top: 72px }
   .hero .about { position: sticky; top: 152px; align-self: start }
   /* The first line of the list sits level with the heading beside it. */
-  .landing :is(ul, dl).live, .live > .kept { margin-top: -10px }
+  .landing :is(ul, ol, dl).live { margin-top: -10px }
   .live > p:first-child:not(.said, .note) { padding-top: 5px }
   .landing dl .row { grid-template-columns: 9em 1fr; align-items: baseline }
   .landing > footer { padding-top: 160px }

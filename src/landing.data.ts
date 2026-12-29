@@ -26,8 +26,12 @@ export const examples = [
   example('Landlord', 'Kannada', 'kn', landlord, 3, [[0, 0, 'Hello.'], [1, 4, 'There’s no water tomorrow morning.'], [5, 8, 'Fill some up tonight.'], [9, 11, 'When will you pay the rent?']]),
   example('Mother', 'Hindi', 'hi', mother, 18, [[0, 2, 'Dear, how are you?'], [3, 8, 'It’s very cold here, you need to wear a sweater.'], [9, 13, 'When will you come home for Sankranti?'], [14, 20, 'I have made sesame laddoos for you.']]),
 ]
-/** Kept before you arrive: water and rent from the landlord, laddu from the mother. */
-export const KEPT = ['0.3', '0.9', '1.18']
+/** The words on the first cards: water, rent and tomorrow. */
+export const WORDS = [3, 9, 1]
+/** One word's way back, as src/memory.ts plans it. */
+export const back = [
+  ['Today', 'You learn “neeru”, water'], ['Tomorrow', 'It comes back once'], ['3 days later', 'Again, if you knew it'], ['A week later', 'And again'], ['Then', '16 days, 35 days, 80 days'],
+]
 export const reply: Reply = { text: 'मैं ठीक हूँ, संक्रांति पर घर आ रहा हूँ।', roman: 'main theek hoon, sankranti par ghar aa raha hoon.', english: 'I’m doing well, coming home for Sankranti.' }
 /** Two tries at the reply, and what the app answered to each. */
 export const tries = [

@@ -10,19 +10,21 @@ Built for the Sarvam Year-End Hackathon, in the **Learn a New Skill** track.
 
 ## Why
 
-Move from Delhi to Bengaluru and your landlord speaks Kannada. Move to Pune and it's Marathi. You catch a word or two, nod, and miss that there's no water tomorrow. It's the same with a friend's Tamil, or your own mother's language. Language apps teach strangers' sentences in a stranger's voice. The best lesson is what was just said to you, by someone you'll meet again.
+Move from Delhi to Bengaluru and your landlord speaks Kannada. Move to Pune and it's Marathi. You catch a word or two, nod, and miss that there's no water tomorrow. It's the same with a friend's Tamil, or your own mother's language. A translator tells you once, and tomorrow you're lost again. A language app teaches strangers' sentences in a stranger's voice. The best lesson is what was just said to you, by someone you'll meet again, and it has to come back until it stays.
 
 ## How it works
 
 1. **Bring what they said.** Three ways:
    - Add a voice note. On Android, share it straight from WhatsApp.
-   - **Keep listening:** leave it open while someone talks, once they say it's fine. Each sentence shows up as they finish it, and you can tap a word while they go on.
-   - **Paste text:** a message you got, in its own script or typed in Latin letters, is read out loud. Or write in your own language and hear it in theirs.
+   - **Listen:** leave it open while someone talks, once they say it's fine. Each sentence shows up as they finish it, and you can tap a word while they go on.
+   - **Paste:** a message you got, in its own script or typed in Latin letters, is read out loud. Or write in your own language and hear it in theirs.
 2. **Tap a word.** You hear that moment of *their* recording again, as said or slowly, with what it means there. Read it in Latin letters or in their script.
-3. **Say something back.** Pick one of three replies that suit who's speaking, or write your own in any language. Hear it, say it, and find out whether they'd understand you. If not, you see which word to fix, and tapping it says it again.
-4. **Send it in your own voice,** back to WhatsApp.
+3. **Learn it in cards.** Five new words at a time, each in the voice that said it. Swipe through them once to meet them. Then they come back with the meaning hidden: swipe right if you know it, left if you don't. Left shows you what it means, and the card comes round again. After the words come the whole sentences they were said in, and then you say one yourself.
+4. **Hear it without the English.** Once you know every word in a note, play it again with the translation hidden. That's the moment it was for.
+5. **Come back to it.** Each word returns just before you'd forget it: the next day, then after 3, 7, 16, 35 and 80 days, as long as you still know it. Miss one and it's back tomorrow. Everything you've learned is in one list, to revise whenever you like.
+6. **Say something back.** Pick one of three replies that suit who's speaking, or write your own in any language. Hear it, say it, and find out whether they'd understand you. If not, you see which word to fix, and tapping it says it again. Then send it in your own voice, back to WhatsApp.
 
-Words you keep wait on the app's first screen with the meaning hidden, each still in the voice that said it.
+There are no points, streaks or cartoon characters. The only number is how many of the words you've really heard are now yours.
 
 ## Sarvam products used
 
@@ -38,7 +40,7 @@ Voice notes can be in any language Saaras hears, 23 in all. No voice note at han
 
 ## Privacy
 
-Recordings stay on your phone, in the browser's own storage. To learn from a note, its sound goes through our server to Sarvam and comes back as words. Our server keeps no sound and no words. While it keeps listening, silence is dropped on the phone, and a sentence is sent only after someone has spoken.
+Recordings and what you've learned stay on your phone, in the browser's own storage. To learn from a note, its sound goes through our server to Sarvam and comes back as words. Our server keeps no sound and no words. While it keeps listening, silence is dropped on the phone, and a sentence is sent only after someone has spoken.
 
 ## Run it
 

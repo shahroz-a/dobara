@@ -29,6 +29,7 @@ let answers: Record<string, () => Response>
 beforeEach(() => {
   played.length = 0
   history.replaceState(null, '', '/')
+  localStorage.clear()
   next = async () => ({ stop: async () => new Blob(['a'], { type: 'audio/mp4' }), cancel: () => {} })
   answers = {
     '/api/hear': () => Response.json({ language: 'te-IN', words: [{ text: 'అన్నం', start: 0.5, end: 1 }, { text: 'తిన్నావా?', start: 1.02, end: 1.6 }] }),
@@ -42,6 +43,13 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+const swipe = (by: number) => {
+  const card = document.querySelector('.slide')!
+  const at = (type: string, clientX: number) => fireEvent(card, Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { pointerId: 1 }))
+  at('pointerdown', 0)
+  at('pointermove', by)
+  at('pointerup', by)
+}
 const add = async (type = 'audio/ogg') => {
   render(<App />)
   fireEvent.change(await screen.findByLabelText('Choose a voice note'), { target: { files: [new File(['x'], 'note.opus', { type })] } })
@@ -60,16 +68,15 @@ it('turns a note into words you can tap to hear again', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'తిన్నావా?' }))
   screen.getByText('తిన్నావా')
 })
-it('keeps a word and hides its meaning until you tap it', async () => {
+it('puts the words you keep on the first cards', async () => {
   await add()
   fireEvent.click(await screen.findByRole('button', { name: 'tinnava' }))
   fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
   screen.getByRole('button', { name: 'Kept' })
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-  await screen.findByText('Words you kept')
-  expect(screen.queryByText('did you eat')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'tinnava' }))
-  screen.getByText('did you eat')
+  // Kept words come first.
+  fireEvent.click(await screen.findByRole('button', { name: 'Learn 2 words' }))
+  await screen.findByText('did you eat')
 })
 it('practises a reply and shares your own voice', async () => {
   const share = vi.fn(async (_: { files: File[] }) => {})
@@ -120,7 +127,7 @@ it('says plainly what went wrong', async () => {
   await add('text/plain')
   await screen.findByText(/That file didn’t open/)
   mic = false
-  fireEvent.click(screen.getByRole('button', { name: 'Keep listening' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Listen' }))
   await screen.findByText(/needs the microphone/)
   mic = true
 })
@@ -129,7 +136,7 @@ it('reads a pasted message out loud, with its own words', async () => {
   answers['/api/read'] = () => Response.json({ language: 'te-IN', text: 'అన్నం తిన్నావా ?', audio: btoa('a') })
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => { if (url === '/api/read') asked.push(JSON.parse(init.body as string)); return answers[url.split('?')[0]]() })
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Paste text' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Paste' }))
   fireEvent.change(await screen.findByLabelText('Text to read out loud'), { target: { value: 'annam tinnava?' } })
   fireEvent.change(screen.getByLabelText('Language to read it in'), { target: { value: 'te-IN' } })
   fireEvent.click(screen.getByRole('button', { name: 'Read it out loud' }))
@@ -143,7 +150,7 @@ it('reads a pasted message out loud, with its own words', async () => {
 })
 it('shows each line while someone talks, and keeps them when you are done', async () => {
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Keep listening' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Listen' }))
   await screen.findByText('Go on, I’m listening.')
   speak(new Float32Array(16000 * 2))
   fireEvent.click(await screen.findByRole('button', { name: 'annam' }))
@@ -160,11 +167,57 @@ it('shows each line while someone talks, and keeps them when you are done', asyn
   await screen.findByText('Say something back')
   expect(closed).toBe(1)
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-  await screen.findByText('Words you kept')
+  await screen.findByRole('button', { name: 'Learn 2 words' })
+})
+it('swipes through words, then the sentence, then you say it, and brings them back', async () => {
+  await add()
+  fireEvent.click(await screen.findByRole('button', { name: 'Learn 2 words' }))
+  // New words come open, with their voice.
+  await screen.findByText('New word')
+  screen.getByText('rice, a meal')
+  expect(played.at(-1)![0]).toBeCloseTo(0.44)
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+  await screen.findByText('did you eat')
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  // Then closed. Left shows what it means, and brings it round again.
+  await screen.findByText('Do you know it?')
+  expect(screen.queryByText('rice, a meal')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Not yet' }))
+  screen.getByText('rice, a meal')
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+  await screen.findByText('tinnava')
+  swipe(120)
+  // A right swipe without looking says what it was, and can be taken back.
+  await screen.findByText('Do you understand it?')
+  screen.getByText(/tinnava means “did you eat”/)
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await screen.findByText('tinnava')
+  swipe(20)
+  screen.getByText('tinnava')
+  swipe(120)
+  await screen.findByText('annam tinnava')
+  fireEvent.click(screen.getByRole('button', { name: 'I know it' }))
+  await screen.findByText('annam')
+  fireEvent.click(screen.getByRole('button', { name: 'I know it' }))
+  await screen.findByText('Now you say it')
+  fireEvent.click(screen.getByRole('button', { name: 'Say it' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Done' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+  await screen.findByText('2 more words are yours.')
+  expect(screen.getAllByText('tomorrow')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Hear it without the English' }))
+  await screen.findByRole('button', { name: 'Show the English' })
+  expect(screen.queryByText('Have you eaten?')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  await screen.findByText('Say something back')
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  await screen.findByText(/All done for today/)
+  fireEvent.click(screen.getByRole('button', { name: 'Revise all' }))
+  await screen.findByText('Do you know it?')
 })
 it('stops listening when you go back, and keeps what was said', async () => {
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Keep listening' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Listen' }))
   await screen.findByText('Go on, I’m listening.')
   speak(new Float32Array(16000 * 2))
   await screen.findByRole('button', { name: 'annam' })
@@ -189,7 +242,11 @@ it('shows what it does before you open it', async () => {
   const words = Array.from({ length: 12 }, (_, i) => ({ text: 'x', start: i, end: i + 0.8 }))
   vi.stubGlobal('fetch', async (url: string) => (url === '/api/front' ? Response.json({ words, audio: btoa('a') }) : new Response('a')))
   render(<Landing />)
-  screen.getByText('water')
+  // The cards wait for you: nothing plays by itself.
+  expect(played).toHaveLength(0)
+  screen.getByText('Do you know it?')
+  fireEvent.click(screen.getByRole('button', { name: 'Not yet' }))
+  screen.getByText('water', { selector: '.means' })
   fireEvent.click(screen.getByRole('button', { name: 'baadige' }))
   await vi.waitFor(() => expect(played.at(-1)![0]).toBeCloseTo(8.94))
   fireEvent.click(screen.getByRole('button', { name: 'Mother' }))
@@ -197,9 +254,6 @@ it('shows what it does before you open it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'ghar' }))
   screen.getByText('home')
   await vi.waitFor(() => expect(played.at(-1)![0]).toBeCloseTo(7.529))
-  expect(screen.getAllByText('What does it mean?')).toHaveLength(3)
-  fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
-  expect(screen.getAllByText('What does it mean?')).toHaveLength(4)
   screen.getByText('Not quite yet')
   fireEvent.click(screen.getByRole('button', { name: 'Second try' }))
   screen.getByText('They’d understand you')

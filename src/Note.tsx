@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cut, player, span } from './audio'
 import { phrase, why } from './api'
 import { Back, Close, Pause, Play } from './icons'
+import { NEW_AT_ONCE } from './memory'
 import type { Note } from './store'
 import { LANGUAGES, languageName, type Reply, type Unit } from './types'
 
@@ -16,13 +17,20 @@ interface Props {
   play?: boolean
   /** The microphone is open and lines are still coming. */
   live?: () => void
+  /** Different words here, and how many of them you know. */
+  count?: number
+  known?: number
+  learn?: () => void
+  /** The English waits until you ask for it. */
+  test?: boolean
+  hide?: () => void
 }
 
 /** The comma or question mark after a word, for the Latin spelling. */
 const mark = (word: string) => (/[,.?!।]$/.exec(word)?.[0] ?? '').replace('।', '.')
 const bare = (word: string) => word.replace(/[,.?!।]+$/, '')
 
-export function NoteScreen({ note, back, keep, relearn, reply, remove, play, live }: Props) {
+export function NoteScreen({ note, back, keep, relearn, reply, remove, play, live, count = 0, known = 0, learn, test, hide }: Props) {
   const [script, setScript] = useState(false)
   const [at, setAt] = useState<number>()
   const [slow, setSlow] = useState(false)
@@ -30,6 +38,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove, play, liv
   const [want, setWant] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | string>('idle')
   const [sure, setSure] = useState(false)
+  const [shown, setShown] = useState<number[]>([])
   const stopped = useRef(0)
   const playing = at !== undefined && !picked
 
@@ -90,11 +99,11 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove, play, liv
                     aria-pressed={picked?.from === u.from} onClick={() => hearUnit(u)}>{script ? native(u) : u.roman}</button>{!script && mark(native(u))}{' '}</span>
                 ))}
               </p>
-              {l.english && <p className="note">{l.english}</p>}
+              {l.english && (test && !shown.includes(i) ? <button className="note peek" onClick={() => setShown([...shown, i])}>Show the English</button> : <p className="note">{l.english}</p>)}
             </li>
           ))}
         </ol>
-        {!live && <section>
+        {!live && !test && <section>
           <h2>Say something back</h2>
           <ul>
             {note.replies.map((r) => (
@@ -107,7 +116,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove, play, liv
           </form>
           {state !== 'idle' && state !== 'busy' && <p role="alert" className="note">{state}</p>}
         </section>}
-        {!live && <button className="plain red" onClick={() => (sure ? remove() : setSure(true))}>{sure ? 'Tap again to remove it' : 'Remove this note'}</button>}
+        {!live && !test && <button className="plain red" onClick={() => (sure ? remove() : setSure(true))}>{sure ? 'Tap again to remove it' : 'Remove this note'}</button>}
       </main>
       <footer className="dock">
         {picked ? (
@@ -132,6 +141,8 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove, play, liv
             <button className="key" aria-pressed={slow} onClick={() => { player.stop(); setSlow(!slow) }}>Slow</button>
           </div>
         )}
+        {!live && !test && !picked && count > 0 && (known === count ? <button className="main" onClick={hide}>Hear it without the English</button>
+          : <button className="main" onClick={learn}>Learn {Math.min(NEW_AT_ONCE, count - known)} {known ? 'more' : 'words'}</button>)}
       </footer>
     </div>
   )

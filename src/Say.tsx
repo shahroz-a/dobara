@@ -1,21 +1,29 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { check, hear, say, why, Problem } from './api'
 import { decode, player, record, type Recording } from './audio'
-import { Back } from './icons'
+import { Back, Close } from './icons'
 import { canSpeak, type Check, type Reply } from './types'
 
 type State = { at: 'ready' | 'recording' | 'checking' } | { at: 'done'; result: Check; take: Blob } | { at: 'problem'; words: string; mic?: boolean }
 
 /** Practise one line, see whether they'd understand it, then send it in your own voice. */
-export function SayScreen({ reply, language, back }: { reply: Reply; language: string; back: () => void }) {
+interface Props {
+  reply: Reply
+  language: string
+  back: () => void
+  /** In a lesson: their own recording to copy, and what comes after. */
+  own?: Blob
+  next?: () => void
+}
+export function SayScreen({ reply, language, back, own, next }: Props) {
   const [state, setState] = useState<State>({ at: 'ready' })
-  const [example, setExample] = useState<Blob>()
+  const [example, setExample] = useState<Blob | undefined>(own)
   const recording = useRef<Recording>(undefined)
   const speaks = canSpeak(language)
 
   useEffect(() => {
     let here = true
-    if (speaks) say(language, reply.text).then((b) => { if (here) setExample(b) }, () => {})
+    if (speaks && !own) say(language, reply.text).then((b) => { if (here) setExample(b) }, () => {})
     return () => { here = false; recording.current?.cancel(); player.stop() }
   }, [language, reply.text, speaks])
 
@@ -54,12 +62,13 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
 
   return (
     <div className="screen">
-      <header><button className="round" onClick={back} aria-label="Back"><Back /></button></header>
+      <header><button className="round" onClick={back} aria-label={next ? 'Stop' : 'Back'}>{next ? <Close size={20} /> : <Back />}</button></header>
       <main className="say">
+        {next && <p className="note">Now you say it</p>}
         <h1 lang={`${language}-Latn`}>{roman.map((w, i) => <Fragment key={i}>{missed.includes(i) && speaks ? <button className="fix" onClick={() => listenTo(native[i])}>{w}</button> : w}{' '}</Fragment>)}</h1>
         <p lang={language}>{reply.text}</p>
         <p className="note">{reply.english}</p>
-        {speaks && (
+        {(speaks || own) && (
           <div className="keys">
             <button className="key" disabled={!example || state.at === 'recording'} onClick={() => listen(1)}>Listen</button>
             <button className="key" disabled={!example || state.at === 'recording'} onClick={() => listen(0.7)}>Slowly</button>
@@ -73,7 +82,12 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
       <footer className="actions">
         {state.at === 'recording' ? <button className="main stop" onClick={stop}>Done</button>
           : state.at === 'checking' ? <button className="main" disabled>Listening back</button>
-          : state.at === 'done' ? (
+          : state.at === 'done' && next ? (
+            <>
+              <button className="main" onClick={() => (state.result.ok ? next() : start())}>{state.result.ok ? 'Next' : 'Say it again'}</button>
+              <button className="plain" onClick={() => (state.result.ok ? start() : next())}>{state.result.ok ? 'Say it again' : 'Go on'}</button>
+            </>
+          ) : state.at === 'done' ? (
             <>
               <button className="main" onClick={() => (state.result.ok ? send(state.take) : start())}>{state.result.ok ? (shares ? 'Send it' : 'Save it') : 'Say it again'}</button>
               <button className="plain" onClick={() => (state.result.ok ? start() : send(state.take))}>{state.result.ok ? 'Say it again' : shares ? 'Send it anyway' : 'Save it anyway'}</button>
@@ -85,6 +99,7 @@ export function SayScreen({ reply, language, back }: { reply: Reply; language: s
               {state.at === 'problem' && state.mic && <label className="main quiet">Choose a recording
                 <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac" onChange={(e) => { const f = e.target.files?.[0]; if (f) void judge(f) }} />
               </label>}
+              {next && <button className="plain" onClick={next}>I can’t speak now</button>}
             </>
           )}
       </footer>

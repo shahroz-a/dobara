@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { howTo } from './howTo'
 import { cut, decode, player, seconds, span, timedBy, wav } from './audio'
 import { Next, Pause, Play } from './icons'
-import { examples, KEPT, reply, SARVAM, SCRIPT, tries } from './landing.data'
+import { Deck, type Face } from './Deck'
+import { back, examples, reply, SARVAM, SCRIPT, tries, WORDS } from './landing.data'
 import { Speaking } from './Speaking'
 import noteSound from './sounds/note.flac?url'
 import rightSound from './sounds/right.flac?url'
@@ -11,6 +12,7 @@ import { languageName, SAMPLED, WHO, type Unit, type Word } from './types'
 
 const units = examples.map((e) => e.lines.flatMap((l) => l.units))
 const bare = (word: string) => word.replace(/[,.?!।]+$/, '')
+const text = (u: Unit, n: number) => examples[n].words[u.from].text
 const mark = (word: string) => (/[,.?!।]$/.exec(word)?.[0] ?? '').replace('।', '.')
 
 const load = async (url: string) => {
@@ -27,11 +29,12 @@ const front = async () => {
 }
 const mothers = async () => ({ ...await load(noteSound), words: examples[1].words })
 
-/** What Dobara does, by doing it: one note to tap, one reply to try, and the words you keep. */
+/** What Dobara does, by doing it: a few cards to swipe, the note they came from, and one reply to try. */
 export function Landing() {
   const [which, setWhich] = useState(0)
   const [picked, setPicked] = useState<Unit>(units[0][examples[0].first])
-  const [kept, setKept] = useState(KEPT)
+  const [round, setRound] = useState(0)
+  const [swiped, setSwiped] = useState(false)
   const [at, setAt] = useState<number>()
   const [words, setWords] = useState<Word[]>()
   const [turn, setTurn] = useState(0)
@@ -61,6 +64,16 @@ export function Landing() {
     setAt(0)
     player.play(cut(all, 0, Math.min(length, words[words.length - 1].end + 0.3)), 1, setAt, () => setAt(undefined))
   }
+  // The landlord's words, then the sentence they came from.
+  const faces = useMemo((): Face[] => {
+    const say = (from: Unit, to: Unit) => (rate = 1) => void note(0).then(({ sound: all, length, words }) => player.play(cut(all, ...span(words, length, { from: from.from, to: to.to })), rate)).catch(() => {})
+    const line = examples[0].lines[1]
+    const all = (join: (u: Unit) => string) => line.units.map(join).join(' ')
+    return [
+      ...WORDS.map((i) => units[0][i]).map((u) => ({ id: u.roman, roman: u.roman, native: bare(text(u, 0)), language: 'kn', meaning: u.meaning, play: say(u, u) })),
+      { id: 'line', roman: all((u) => u.roman), native: all((u) => text(u, 0)), language: 'kn', meaning: line.english, line: true, play: say(line.units[0], line.units[line.units.length - 1]) },
+    ]
+  }, [])
   const attempt = async (i: number) => {
     setTurn(i)
     const { sound: take, length } = await sound(i ? rightSound : wrongSound)
@@ -70,9 +83,6 @@ export function Landing() {
   const now = at === undefined || !words ? -1 : words.findLastIndex((w) => w.start <= at)
   // While the whole note plays, the card follows the word being said.
   const shown = at === undefined ? picked : units[which][Math.max(0, now)]
-  const text = (u: Unit) => examples[which].words[u.from].text
-  const key = `${which}.${shown.from}`
-  const isKept = kept.includes(key)
   const { ok, missed, heard } = tries[turn]
   return (
     <div className="landing">
@@ -84,20 +94,37 @@ export function Landing() {
         <section className="hero">
           <div className="about">
             <h1>Learn the language wherever you are.</h1>
-            <p>From your landlord, a neighbour, a friend or your family. Save what they say, then tap any word to hear it again and see what it means.</p>
+            <p>Someone says something you don’t catch. Dobara turns it into cards, in their own voice. Learn the words, then the whole sentence, then say it back.</p>
             <a className="main" href="/app">Open Dobara</a>
             <p className="note">No sign-up. Nothing to install.</p>
             <Speaking />
           </div>
+          <div className="live cards">
+            {swiped ? (
+              <div className="after">
+                <h2>That’s one note learned.</h2>
+                <ul>{WORDS.map((i) => units[0][i]).map((u) => <li key={u.roman} className="row side"><span>{u.roman}</span><span className="note">{u.meaning}</span></li>)}</ul>
+                <button className="main quiet" onClick={() => { setRound(round + 1); setSwiped(false) }}>Go again</button>
+              </div>
+            ) : <Deck key={round} faces={faces} quiet done={() => setSwiped(true)} />}
+            <p className="note">Words from a landlord in Bengaluru, in Kannada. A sample, in a computer voice.</p>
+          </div>
+        </section>
+
+        <section>
+          <div className="about">
+            <h2>It starts with what they said.</h2>
+            <p>A voice note, a message, or someone talking next to you. Every word can be tapped, heard again and slowed down.</p>
+          </div>
           <div className="live">
             <div className="who">{examples.map((e, n) => <button key={e.who} className="key" aria-pressed={n === which} onClick={() => choose(n)}>{e.who}</button>)}</div>
-            <p className="note"><b>Tap any word.</b> This note is a sample in {language}, in a computer voice.</p>
+            <p className="note"><b>Tap any word.</b> A sample in {language}, in a computer voice.</p>
             <ol className={at === undefined ? 'lines' : 'lines on'}>
               {lines.map((l) => (
                 <li key={l.english}>
                   <p className="said" lang={`${lang}-Latn`}>
                     {l.units.map((u) => (
-                      <Fragment key={u.from}><button className={u.from === now ? 'now' : undefined} aria-pressed={at === undefined && picked === u} onClick={() => pick(u)}>{u.roman}</button>{mark(text(u))}{' '}</Fragment>
+                      <Fragment key={u.from}><button className={u.from === now ? 'now' : undefined} aria-pressed={at === undefined && picked === u} onClick={() => pick(u)}>{u.roman}</button>{mark(text(u, which))}{' '}</Fragment>
                     ))}
                   </p>
                   <p className="note">{l.english}</p>
@@ -106,13 +133,12 @@ export function Landing() {
             </ol>
             <div className="card">
               <div className="word" aria-live={at === undefined ? 'polite' : 'off'}>
-                <p className="big">{shown.roman} <span lang={lang}>{bare(text(shown))}</span></p>
+                <p className="big">{shown.roman} <span lang={lang}>{bare(text(shown, which))}</span></p>
                 <p>{shown.meaning}</p>
               </div>
               <div className="keys">
                 <button className="key" onClick={() => pick(shown)}>Again</button>
                 <button className="key" onClick={() => pick(shown, 0.6)}>Slowly</button>
-                <button className="key" aria-pressed={isKept} onClick={() => setKept(isKept ? kept.filter((k) => k !== key) : [key, ...kept])}>{isKept ? 'Kept' : 'Keep'}</button>
                 <button className="round dark" onClick={() => void whole().catch(() => {})} aria-label={at === undefined ? 'Play the whole note' : 'Stop'}>{at === undefined ? <Play size={20} /> : <Pause size={20} />}</button>
               </div>
             </div>
@@ -121,7 +147,7 @@ export function Landing() {
 
         <section>
           <div className="about">
-            <h2>Say something back.</h2>
+            <h2>Then you say it.</h2>
             <p>Hear a reply, then say it yourself. Dobara tells you if they’d understand, and which word to fix.</p>
           </div>
           <div className="live">
@@ -139,13 +165,10 @@ export function Landing() {
 
         <section>
           <div className="about">
-            <h2>Keep the words you want.</h2>
-            <p>They wait for you with the meaning hidden, still in the voice that said them. Tap one to check yourself.</p>
+            <h2>It comes back before you forget.</h2>
+            <p>Dobara means “again”. Know a word when it returns and it stays away longer. Miss it and it’s back tomorrow.</p>
           </div>
-          <div className="live">
-            {kept.length ? <ul className="kept">{kept.map((k) => { const [n, i] = k.split('.').map(Number); return <Kept key={k} unit={units[n][i]} hear={() => void hear(n, units[n][i]).catch(() => {})} /> })}</ul>
-              : <p className="note">Keep a word from the note above and it shows up here.</p>}
-          </div>
+          <ol className="live">{back.map(([when, what]) => <li key={when} className="row side"><span>{when}</span><span className="note">{what}</span></li>)}</ol>
         </section>
 
         <section>
@@ -180,12 +203,7 @@ export function Landing() {
           </div>
         </section>
       </main>
-      <footer className="note">Dobara means “again”. Built for the Sarvam Year-End Hackathon.</footer>
+      <footer className="note">Built for the Sarvam Year-End Hackathon.</footer>
     </div>
   )
-}
-
-function Kept({ unit, hear }: { unit: Unit; hear: () => void }) {
-  const [open, setOpen] = useState(false)
-  return <li><button className="row" onClick={() => { setOpen(true); hear() }}><span>{unit.roman}</span><span className="note">{open ? unit.meaning : 'What does it mean?'}</span></button></li>
 }
