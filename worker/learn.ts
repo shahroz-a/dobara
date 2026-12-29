@@ -5,8 +5,8 @@ const object = (properties: Record<string, unknown>) => ({ type: 'object', addit
 /** One entry for every word and every line, by number, so none can be skipped or lumped together. */
 export const notesSchema = (words: number, lines: number) => object({ words: numberedBy(words, object({ roman: text, meaning: text })), lines: numberedBy(lines, text) })
 const numberedBy = (count: number, entry: object) => object(Object.fromEntries(Array.from({ length: count }, (_, i) => [i, entry])))
-/** The English comes first, so what to say is settled before how to say it. */
-const REPLY = object({ english: text, text, roman: text })
+/** What to say is settled first. The English comes last, so it tells what was really written. */
+const REPLY = object({ idea: text, text, roman: text, english: text })
 export const REPLIES_SCHEMA = object({ asked: text, answer: REPLY, question: REPLY, love: REPLY })
 export const REPLY_SCHEMA = REPLY
 
@@ -17,7 +17,7 @@ You get it line by line, with every word numbered.
 words, for every word number:
   roman: how the word sounds in simple Latin letters, the way people type it on WhatsApp. No accents or symbols.
   meaning: what this one word does here, in at most 5 plain English words. For a helper word, say what it adds. A pet name for a loved one, like beta, kanna, sona or mone, means "dear". For names say what it is, like "a name".
-lines, for every line number: what that line says, in warm, natural English, with its question mark or full stop. Only that line, nothing from the lines around it. The speaker is talking to the listener, so an unspoken subject is usually "you" or "I". Give what people mean by a saying, not its words one by one. A small word that only makes a yes or no question, like kya, ka or aa, is not "what" or "why". For a pet name write "dear", never son, daughter or brother.
+lines, for every line number: what that line says, in warm, natural English, with its question mark or full stop. Only that line, nothing from the lines around it. The speaker is talking to the listener, so an unspoken subject is usually "you" or "I". Give what people mean by a saying, not its words one by one: any way of asking after someone is "how are you?". A small word that only makes a yes or no question, like kya, ka or aa, is not "what" or "why". For a pet name write "dear", never son, daughter or brother.
 Example, in Hindi:
 Line 0: 0 बेटा, 1 खाना, 2 खा, 3 रहे, 4 हो
 Line 1: 5 कब, 6 आओगे
@@ -29,15 +29,15 @@ asked: what the sender asks or tells them, in English, in one line.
 answer: answers what the sender asked. The person answering is the one who was asked: if the note says "when are you coming home?", they are the one coming home.
 question: asks the sender something kind about the sender's own day or health.
 love: simply loving, like missing them.
-Each is one short spoken sentence, at most 8 words, in everyday ${languageName(language)} that a learner can say, polite to an elder. Never address the sender by a relation like mother or brother, because you don't know who it is. You don't know whether the person answering is a man or a woman, so choose a tense or phrase that is the same for both, or leave the doer out, like "aana hai" in Hindi. Never write two forms with a slash. Write only ${languageName(language)}, the way it is spoken at home, with nothing borrowed from the Hindi example.
-english: the meaning. text: in the language's own script. roman: the same in simple Latin letters, no accents.
-Example, in Hindi, for "खाना खाया / घर कब आओगे": {"asked":"Whether they have eaten, and when they are coming home","answer":{"english":"Yes, I've eaten. I'm coming soon.","text":"हाँ, खा लिया। जल्दी आना है।","roman":"haan, kha liya. jaldi aana hai."},"question":{"english":"How is your health?","text":"आपकी तबीयत कैसी है?","roman":"aapki tabiyat kaisi hai?"},"love":{"english":"I miss you a lot.","text":"आपकी बहुत याद आती है।","roman":"aapki bahut yaad aati hai."}}
+Each is one short spoken sentence, at most 8 words, in everyday ${languageName(language)} that a learner can say, polite to an elder but warm, with the "you" people use for their own parents, not a stiff formal one. Never address the sender by a relation like mother or brother, because you don't know who it is. You don't know whether the person answering is a man or a woman, so choose a tense or phrase that is the same for both, or leave the doer out, like "aana hai" in Hindi. Never write two forms with a slash. Write only ${languageName(language)}, the way it is spoken at home, with nothing borrowed from the Hindi example.
+idea: what to say, in English. text: that, in the language's own script. roman: the same in simple Latin letters, no accents. english: exactly what text says, no more and no less.
+Example, in Hindi, for "खाना खाया / घर कब आओगे": {"asked":"Whether they have eaten, and when they are coming home","answer":{"idea":"I've eaten and I'm coming soon","text":"हाँ, खा लिया। जल्दी आना है।","roman":"haan, kha liya. jaldi aana hai.","english":"Yes, I've eaten. I'm coming soon."},"question":{"idea":"Ask about their health","text":"आपकी तबीयत कैसी है?","roman":"aapki tabiyat kaisi hai?","english":"How is your health?"},"love":{"idea":"I miss them","text":"आपकी बहुत याद आती है।","roman":"aapki bahut yaad aati hai.","english":"I miss you a lot."}}
 ${SAFE}`
 
 export const replyPrompt = (language: string) => `Someone wants to say something to their family in ${languageName(language)}. You get the voice note they are answering and what they want to say, in any language.
 Turn it into one short spoken sentence in everyday ${languageName(language)}, as a learner would say it to an older relative. Keep their meaning, add nothing. If you can't tell whether they are a man or a woman, use wording that suits both, and never write two forms with a slash.
-english: the meaning. text: in the language's own script. roman: the same in simple Latin letters, no accents.
-Answer as JSON: {"english":"","text":"","roman":""}
+idea: what to say, in English. text: that, in the language's own script. roman: the same in simple Latin letters, no accents. english: exactly what text says, no more and no less.
+Answer as JSON: {"idea":"","text":"","roman":"","english":""}
 ${SAFE}`
 
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '')
