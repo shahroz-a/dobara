@@ -121,7 +121,7 @@ export function App() {
           <section>
             {!notes.length && <p className="note">{howTo(navigator.userAgent)}</p>}
             <label className="plain pick">Try a sample
-              <select aria-label="Try a sample" value="" onChange={(e) => { const code = e.target.value; void learn(() => sample(code), { sample: true, language: code }) }}>
+              <select aria-label="Try a sample" value="" onChange={(e) => { const code = e.target.value; const had = notes.find((n) => n.sample && n.language === code); if (had) go({ note: had.id }); else void learn(() => sample(code), { sample: true, language: code }) }}>
                 <option value="" disabled>Choose a language</option>
                 {SAMPLED.map((code) => <option key={code} value={code}>{languageName(code)}</option>)}
               </select>
