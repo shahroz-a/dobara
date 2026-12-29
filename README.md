@@ -14,7 +14,10 @@ Move from Delhi to Bengaluru and your landlord speaks Kannada. Move to Pune and 
 
 ## How it works
 
-1. **Add a voice note.** Pick the file, record someone near you once they say it's fine, or on Android share it straight from WhatsApp.
+1. **Bring what they said.** Three ways:
+   - Add a voice note. On Android, share it straight from WhatsApp.
+   - **Keep listening:** leave it open while someone talks, once they say it's fine. Each sentence shows up as they finish it, and you can tap a word while they go on.
+   - **Paste text:** a message you got, in its own script or typed in Latin letters, is read out loud. Or write in your own language and hear it in theirs.
 2. **Tap a word.** You hear that moment of *their* recording again, as said or slowly, with what it means there. Read it in Latin letters or in their script.
 3. **Say something back.** Pick one of three replies that suit who's speaking, or write your own in any language. Hear it, say it, and find out whether they'd understand you. If not, you see which word to fix, and tapping it says it again.
 4. **Send it in your own voice,** back to WhatsApp.
@@ -25,9 +28,9 @@ Words you keep wait on the app's first screen with the meaning hidden, each stil
 
 | Model | Job |
 | --- | --- |
-| **Saaras v4** | Finds the language, writes the words down, and times each one, which is what makes a word tappable. It also hears your reply. |
-| **Sarvam 105B** | Explains each word as it is used in that sentence, puts the sentences in English, and writes replies a learner can say. |
-| **Bulbul** | Says a reply so you know how it sounds, in 11 languages. |
+| **Saaras v4** | Finds the language, writes the words down, and times each one, which is what makes a word tappable. It also hears your reply, and every sentence while it keeps listening. |
+| **Sarvam 105B** | Explains each word as it is used in that sentence, puts the sentences in English, and writes replies a learner can say. It also finds out which language a pasted message is in. |
+| **Bulbul** | Says a reply so you know how it sounds, and reads pasted text, in 11 languages. |
 | **Prism** | Decides whether they'd understand what you said, and which words didn't come through. |
 | **Transliterate** | Writes what it heard you say in Latin letters, so you can read your own slip. |
 
@@ -35,7 +38,7 @@ Voice notes can be in any language Saaras hears, 23 in all. No voice note at han
 
 ## Privacy
 
-Recordings stay on your phone, in the browser's own storage. To learn from a note, its sound goes through our server to Sarvam and comes back as words. Our server keeps no sound and no words.
+Recordings stay on your phone, in the browser's own storage. To learn from a note, its sound goes through our server to Sarvam and comes back as words. Our server keeps no sound and no words. While it keeps listening, silence is dropped on the phone, and a sentence is sent only after someone has spoken.
 
 ## Run it
 
@@ -60,7 +63,7 @@ Then open http://localhost:8787. `.dev.vars` is ignored by git, so the key stays
 
 ## Where things are
 
-- `src/` the front page (`Landing.tsx`, at `/`) and the app (`App.tsx`, at `/app`): React, no UI library. `audio.ts` opens any phone recording, WhatsApp's Opus included, and plays single words from it.
+- `src/` the front page (`Landing.tsx`, at `/`) and the app (`App.tsx`, at `/app`): React, no UI library. `live.ts` cuts an open microphone into sentences. `audio.ts` opens any phone recording, WhatsApp's Opus included, and plays single words from it.
 - `worker/` the server: `sarvam.ts` talks to Sarvam, `learn.ts` holds the prompts and checks what comes back.
 
 ## Limits

@@ -10,7 +10,7 @@ const WORDS: Record<string, string> = {
   mic: 'It needs the microphone. You can allow it in your browser’s settings.',
   lost: 'That didn’t go through. Try again.',
 }
-export class Problem extends Error { constructor(reason: string) { super(WORDS[reason] ?? WORDS.lost) } }
+export class Problem extends Error { constructor(public reason: string) { super(WORDS[reason] ?? WORDS.lost) } }
 export const why = (e: unknown) => (e instanceof Problem ? e.message : WORDS.lost)
 
 async function post(path: string, body?: BodyInit) {
@@ -48,6 +48,12 @@ export function say(language: string, text: string) {
     said.set(key, sound)
   }
   return said.get(key)!
+}
+
+/** A message someone typed, said out loud: in its own language, or in the one you ask for. */
+export async function read(text: string, language?: string): Promise<{ language: string; text: string; sound: Blob }> {
+  const r = await json<{ language: string; text: string; audio: string }>('/api/read', { text, language })
+  return { language: r.language, text: r.text, sound: new Blob([Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0))], { type: 'audio/wav' }) }
 }
 
 export const sample = async (language: string) => (await post(`/api/sample?language=${language}`)).blob()

@@ -28,15 +28,6 @@ export const examples = [
 ]
 /** Kept before you arrive: water and rent from the landlord, laddu from the mother. */
 export const KEPT = ['0.3', '0.9', '1.18']
-/** The times Saaras gave, or an even share of the note if it heard a different number of words. */
-export const timedBy = (words: Word[], heard: Word[]): Word[] => {
-  if (heard.length === words.length) return words.map((w, i) => ({ ...w, start: heard[i].start, end: heard[i].end }))
-  const from = heard[0]?.start ?? 0
-  const all = words.reduce((n, w) => n + w.text.length, 0)
-  let at = from
-  return words.map((w) => { const start = at; at += (((heard.at(-1)?.end ?? 1) - from) * w.text.length) / all; return { ...w, start, end: at } })
-}
-
 export const reply: Reply = { text: 'मैं ठीक हूँ, संक्रांति पर घर आ रहा हूँ।', roman: 'main theek hoon, sankranti par ghar aa raha hoon.', english: 'I’m doing well, coming home for Sankranti.' }
 /** Two tries at the reply, and what the app answered to each. */
 export const tries = [

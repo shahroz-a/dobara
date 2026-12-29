@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cut, player, span } from './audio'
 import { phrase, why } from './api'
-import { Back, Pause, Play } from './icons'
+import { Back, Close, Pause, Play } from './icons'
 import type { Note } from './store'
 import { LANGUAGES, languageName, type Reply, type Unit } from './types'
 
@@ -12,13 +12,17 @@ interface Props {
   relearn: (language: string) => void
   reply: (r: Reply) => void
   remove: () => void
+  /** Starts by itself. */
+  play?: boolean
+  /** The microphone is open and lines are still coming. */
+  live?: () => void
 }
 
 /** The comma or question mark after a word, for the Latin spelling. */
 const mark = (word: string) => (/[,.?!।]$/.exec(word)?.[0] ?? '').replace('।', '.')
 const bare = (word: string) => word.replace(/[,.?!।]+$/, '')
 
-export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) {
+export function NoteScreen({ note, back, keep, relearn, reply, remove, play, live }: Props) {
   const [script, setScript] = useState(false)
   const [at, setAt] = useState<number>()
   const [slow, setSlow] = useState(false)
@@ -29,7 +33,11 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
   const stopped = useRef(0)
   const playing = at !== undefined && !picked
 
-  useEffect(() => () => player.stop(), [note.audio])
+  useEffect(() => () => player.stop(), [note.id])
+  useEffect(() => { if (play) toggle() }, [note.id])
+  // The newest line stays in view, unless you're looking at a word.
+  const lines = note.lines.length
+  useEffect(() => { if (live && !picked) scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }) }, [live && lines])
 
   const { words } = note
   const hearUnit = (u: Unit, rate = 1) => {
@@ -64,11 +72,11 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
     <div className="screen">
       <header>
         <button className="round" onClick={back} aria-label="Back"><Back /></button>
-        <label className="pick">{languageName(note.language)}
+        {live ? <p className="pick">{languageName(note.language)}</p> : <label className="pick">{languageName(note.language)}
           <select aria-label="Language" value={note.language} onChange={(e) => relearn(e.target.value)}>
             {Object.entries(LANGUAGES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
           </select>
-        </label>
+        </label>}
         <button className="round" onClick={() => setScript(!script)} aria-pressed={script} aria-label="Show their script">{script ? 'Aa' : [...native(note.lines[0].units[0])].slice(0, 1).join('')}</button>
       </header>
       <main>
@@ -86,7 +94,7 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
             </li>
           ))}
         </ol>
-        <section>
+        {!live && <section>
           <h2>Say something back</h2>
           <ul>
             {note.replies.map((r) => (
@@ -98,8 +106,8 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
             {want.trim() && <button className="small" disabled={state === 'busy'}>{state === 'busy' ? 'One moment' : 'Say this'}</button>}
           </form>
           {state !== 'idle' && state !== 'busy' && <p role="alert" className="note">{state}</p>}
-        </section>
-        <button className="plain red" onClick={() => (sure ? remove() : setSure(true))}>{sure ? 'Tap again to remove it' : 'Remove this note'}</button>
+        </section>}
+        {!live && <button className="plain red" onClick={() => (sure ? remove() : setSure(true))}>{sure ? 'Tap again to remove it' : 'Remove this note'}</button>}
       </main>
       <footer className="dock">
         {picked ? (
@@ -113,10 +121,11 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
               <button className="key" onClick={() => hearUnit(picked)}>Again</button>
               <button className="key" onClick={() => hearUnit(picked, 0.6)}>Slowly</button>
               <button className="key" aria-pressed={note.kept.includes(picked.from)} onClick={() => keep(picked.from)}>{note.kept.includes(picked.from) ? 'Kept' : 'Keep'}</button>
-              <button className="round dark" onClick={toggle} aria-label="Play the whole note"><Play size={20} /></button>
+              {live ? <button className="round" onClick={() => { player.stop(); setPicked(undefined) }} aria-label="Close"><Close size={20} /></button>
+                : <button className="round dark" onClick={toggle} aria-label="Play the whole note"><Play size={20} /></button>}
             </div>
           </>
-        ) : (
+        ) : live ? <Ear done={live} /> : (
           <div className="keys">
             <button className="round dark" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={20} /> : <Play size={20} />}</button>
             {!playing && !stopped.current ? <span className="hint note">Tap any word to hear it again</span> : <span className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${(at ?? stopped.current) / note.seconds})` }} /></span>}
@@ -127,3 +136,11 @@ export function NoteScreen({ note, back, keep, relearn, reply, remove }: Props) 
     </div>
   )
 }
+
+/** The microphone is open: a red dot, and the way to stop. */
+export const Ear = ({ done }: { done: () => void }) => (
+  <div className="keys">
+    <p className="ear" role="status"><i aria-hidden="true" />Listening</p>
+    <button className="key dark" onClick={done}>Done</button>
+  </div>
+)

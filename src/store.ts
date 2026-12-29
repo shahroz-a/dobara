@@ -12,6 +12,8 @@ export interface Note {
   /** First word of each unit the person kept. */
   kept: number[]
   sample?: boolean
+  /** Pasted as text, and read by a computer voice. */
+  pasted?: boolean
 }
 
 const open = () => new Promise<IDBDatabase>((resolve, reject) => {

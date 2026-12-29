@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
-import { LANGUAGES, canSpeak, type Word } from '../src/types'
+import { LANGUAGES, MAX_LETTERS, canSpeak, type Word } from '../src/types'
 import { Sarvam, SarvamError, type SarvamEnv } from './sarvam'
 
 export interface Env extends SarvamEnv {
@@ -88,6 +88,15 @@ export default {
           const text = str(b.text, 200)
           if (!text || !canSpeak(code)) throw new Bad('text')
           return sound(await sarvam.speak(text, code))
+        }
+        case '/api/read': {
+          const b = await request.json<{ language?: unknown; text?: unknown }>()
+          // Links and little pictures can't be said.
+          const text = str(typeof b.text === 'string' ? b.text.replace(/https?:\/\/\S+|[\p{Extended_Pictographic}\u200d\ufe0f]/gu, ' ').replace(/\s+/g, ' ') : '', MAX_LETTERS)
+          const want = b.language ? language(b.language) : undefined
+          if (!text || (want && !canSpeak(want))) throw new Bad('text')
+          const said = await sarvam.readable(text, want)
+          return Response.json({ ...said, audio: base64(await sarvam.speak(said.text, said.language)) })
         }
         case '/api/sample': {
           const code = url.searchParams.get('language') ?? ''

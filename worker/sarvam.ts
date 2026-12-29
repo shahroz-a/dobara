@@ -1,5 +1,5 @@
 import { LANGUAGES, canSpeak, type Check, type Heard, type Lesson, type Reply, type Word } from '../src/types'
-import { REPLIES_SCHEMA, REPLY_SCHEMA, breaths, laidOut, notesPrompt, notesSchema, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift, spoken } from './learn'
+import { READ_SCHEMA, REPLIES_SCHEMA, REPLY_SCHEMA, breaths, laidOut, readPrompt, scriptOf, notesPrompt, notesSchema, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift, spoken } from './learn'
 
 export interface SarvamEnv {
   SARVAM_API_KEY?: string
@@ -82,6 +82,18 @@ export class Sarvam {
     const reply = readReply(await this.ask(replyPrompt(language), `Voice note: ${note}\nThey want to say: ${want}`, 'reply', REPLY_SCHEMA, 300))
     if (!reply) throw new Error('No reply came back')
     return reply
+  }
+
+  /** A pasted message, ready to be said: which language it is, in that language's own letters. */
+  async readable(text: string, want?: string): Promise<{ language: string; text: string }> {
+    const code = scriptOf(text)
+    // Most scripts belong to one language. Then not a letter is touched.
+    if (code && (!want || want === code)) return { language: code, text }
+    const r = await this.ask(readPrompt(want), text, 'read', READ_SCHEMA, 2048)
+    const language = want ?? (typeof r.language === 'string' && canSpeak(r.language) ? r.language : 'hi-IN')
+    const out = typeof r.text === 'string' ? r.text.replace(/\s+/g, ' ').trim().slice(0, 1200) : ''
+    if (!out) throw new Error('No text came back')
+    return { language, text: out }
   }
 
   /** Prism: would they understand what you said, and which words didn't come through? Probabilities, not marks out of ten. */

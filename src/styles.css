@@ -50,6 +50,7 @@ section { padding-top: 56px }
 .red { color: var(--red) }
 .actions { display: flex; flex-direction: column; gap: 12px; padding: 32px 0 0 }
 .actions .plain { text-align: center }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 
 .row { display: grid; grid-template-columns: 1fr; gap: 4px; width: 100%; min-height: 44px; padding: 16px 0; border-bottom: 1px solid var(--line); text-align: left }
 li:last-child > .row { border-bottom-color: transparent }
@@ -78,8 +79,8 @@ header { position: sticky; top: 0; z-index: 1; display: flex; align-items: cente
 .lines .note { padding-top: 6px }
 
 .screen:has(.dock) main { padding-bottom: 240px }
-form { display: flex; align-items: center; gap: 12px; min-height: 50px; margin-top: 16px; padding: 0 6px 0 20px; border-radius: 25px; background: var(--fill) }
-form:focus-within { outline: 2px solid #0088ff }
+form:not(.stack) { display: flex; align-items: center; gap: 12px; min-height: 50px; margin-top: 16px; padding: 0 6px 0 20px; border-radius: 25px; background: var(--fill) }
+form:not(.stack):focus-within, textarea:focus { outline: 2px solid #0088ff }
 input { flex: 1; min-width: 0; min-height: 44px; outline: none }
 input::placeholder { color: var(--second) }
 .small { flex: none; min-height: 38px; padding: 0 16px; border-radius: 19px; background: #000; color: #fff; font-weight: 500; font-size: .824rem }
@@ -95,10 +96,21 @@ section + .plain { margin-top: 40px }
 .word p + p { padding-top: 4px }
 .keys { display: flex; align-items: center; gap: 8px }
 .key { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 22px; background: var(--fill); font-size: .941rem; font-weight: 500 }
-.key[aria-pressed=true] { background: #000; color: #fff }
+.key[aria-pressed=true], .key.dark { background: #000; color: #fff }
 .bar { flex: 3; height: 4px; margin: 0 8px; border-radius: 2px; background: var(--line); overflow: hidden }
 .hint { flex: 3; padding: 0 4px }
 .bar i { display: block; height: 100%; background: #000; transform-origin: left }
+
+/* A paragraph to paste into. */
+.paste { padding-top: 24px }
+.stack { display: grid; gap: 12px; padding-top: 24px }
+textarea { display: block; width: 100%; padding: 16px 20px; border: 0; border-radius: 25px; background: var(--fill); font: inherit; line-height: 1.5; letter-spacing: inherit; color: inherit; resize: none }
+textarea::placeholder { color: var(--second) }
+.stack .pick { margin-left: 0 }
+.stack + .note { padding-top: 12px }
+
+.ear { flex: 3; display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: .941rem; font-weight: 500 }
+.ear i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: breathe 1.2s ease-in-out infinite alternate }
 
 .say { display: flex; flex-direction: column; justify-content: center; gap: 12px }
 .say .keys { padding-top: 24px }

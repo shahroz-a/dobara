@@ -84,6 +84,15 @@ export function span(words: Word[], total: number, u: Pick<Unit, 'from' | 'to'>)
   return [Math.min(from, words[u.from].start), Math.max(to, words[u.to].end)]
 }
 
+/** The times Saaras gave, or an even share of the note if it heard a different number of words. */
+export const timedBy = (words: Word[], heard: Word[]): Word[] => {
+  if (heard.length === words.length) return words.map((w, i) => ({ ...w, start: heard[i].start, end: heard[i].end }))
+  const from = heard[0]?.start ?? 0
+  const all = words.reduce((n, w) => n + w.text.length, 0)
+  let at = from
+  return words.map((w) => { const start = at; at += (((heard.at(-1)?.end ?? 1) - from) * w.text.length) / all; return { ...w, start, end: at } })
+}
+
 /** One sound at a time, in the whole app. */
 export class Player {
   private el = new Audio()
@@ -101,6 +110,16 @@ export class Player {
     this.el.onended = () => this.stop()
     const tick = () => { time?.(this.el.currentTime); this.frame = requestAnimationFrame(tick) }
     this.el.play().then(() => { if (time && this.stopped === done) tick() }, () => { if (this.stopped === done) this.stop() })
+  }
+
+  get playing() { return this.stopped !== undefined }
+
+  /** An iPhone lets a sound start later only if this same tap already played one. */
+  ready() {
+    this.stop()
+    this.el.src = URL.createObjectURL(new Blob([wav(new Float32Array(160))], { type: 'audio/wav' }))
+    this.el.onended = null
+    this.el.play().catch(() => {})
   }
 
   stop() {

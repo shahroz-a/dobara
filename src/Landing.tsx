@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { howTo } from './howTo'
-import { cut, decode, player, seconds, span, wav } from './audio'
+import { cut, decode, player, seconds, span, timedBy, wav } from './audio'
 import { Next, Pause, Play } from './icons'
-import { examples, KEPT, reply, SARVAM, SCRIPT, timedBy, tries } from './landing.data'
+import { examples, KEPT, reply, SARVAM, SCRIPT, tries } from './landing.data'
 import { Speaking } from './Speaking'
 import noteSound from './sounds/note.flac?url'
 import rightSound from './sounds/right.flac?url'
@@ -174,7 +174,7 @@ export function Landing() {
             <h2>Start with what you didn’t catch.</h2>
           </div>
           <div className="live">
-            <p>Record someone near you, once they say it’s fine. Or add a voice note. {howTo(navigator.userAgent)}</p>
+            <p>Let it listen while someone talks, once they say it’s fine. Paste a message to hear it out loud. Or add a voice note. {howTo(navigator.userAgent)}</p>
             <a className="main" href="/app">Open Dobara</a>
             <p className="note">Recordings stay on your device. To learn from a note, its sound goes through our server to Sarvam. Our server keeps no sound and no words.</p>
           </div>

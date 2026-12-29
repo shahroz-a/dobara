@@ -49,6 +49,18 @@ it('says which word to fix, and what was heard in Latin letters', async () => {
   // Urdu can't be spelled out, so what was heard stays as it is.
   expect(await (await call('/api/check', { language: 'ur-IN', meant: 'x y', said: 'క' })).json()).toMatchObject({ heard: 'క' })
 })
+it('reads a pasted message in its own language, or in the one you ask for', async () => {
+  const usual = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (String(init.body).includes('"name":"read"') ? (sent.push({ url, body: JSON.parse(init.body as string) }), Response.json({ choices: [{ message: { content: '{"language":"kn-IN","text":"ನಾಳೆ"}' } }] })) : usual(url, init)))
+  const said = async (body: object) => (await call('/api/read', body)).json()
+  // Telugu letters say what they are, so the words stay as they were written.
+  expect(await said({ text: 'అన్నం తిన్నావా? ok 🙂 https://x.y/z' })).toEqual({ language: 'te-IN', text: 'అన్నం తిన్నావా? ok', audio: btoa('RIFF') })
+  expect(sent.map((s) => s.url.split('/').pop())).toEqual(['text-to-speech'])
+  expect(await said({ text: 'naale' })).toMatchObject({ language: 'kn-IN', text: 'ನಾಳೆ' })
+  expect(await said({ text: 'అన్నం', language: 'kn-IN' })).toMatchObject({ language: 'kn-IN', text: 'ನಾಳೆ' })
+  expect((await call('/api/read', { text: '🙂' })).status).toBe(400)
+  expect((await call('/api/read', { text: 'a', language: 'ur-IN' })).status).toBe(400)
+})
 it('has a sample in ten languages', async () => {
   const e = env({ CALLS_PER_DAY: '50', CALLS_PER_PERSON: '50' })
   expect(SAMPLED).toHaveLength(10)

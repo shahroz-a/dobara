@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { hear, Problem, sample, teach, why } from './api'
-import { cut, decode, player, record, seconds, wav, type Recording } from './audio'
+import { cut, decode, player, seconds, wav } from './audio'
 import { howTo } from './howTo'
 import { Down, Next } from './icons'
-import { NoteScreen } from './Note'
+import { listen, Live, type Listening } from './live'
+import { Ear, NoteScreen } from './Note'
+import { PasteScreen } from './Paste'
 import { SayScreen } from './Say'
 import { all, remove, save, type Note } from './store'
-import { MAX_SECONDS, SAMPLED, WHO, languageName, type Reply, type Unit } from './types'
+import { SAMPLED, WHO, languageName, type Reply, type Unit } from './types'
 
 /** Where you are lives in the browser's history, so the phone's own back gesture works. */
-type Place = { note?: number; reply?: Reply }
+type Place = { note?: number; reply?: Reply; paste?: boolean; live?: boolean }
 const go = (to: Place) => {
   history.pushState(to, '')
   dispatchEvent(new PopStateEvent('popstate', { state: to }))
@@ -24,11 +26,14 @@ export function App() {
   const [place, setPlace] = useState<Place>(() => history.state ?? {})
   const [busy, setBusy] = useState<Busy>()
   const [problem, setProblem] = useState('')
-  const [recorded, setRecorded] = useState<number>()
-  const recording = useRef<Recording>(undefined)
+  /** Read out by itself, once. */
+  const [fresh, setFresh] = useState<number>()
+  const [listening, setListening] = useState<{ mic: Listening }>()
+  const [heard, setHeard] = useState<Note>()
+  const live = useRef<Live>(undefined)
 
   useEffect(() => {
-    const move = (e: PopStateEvent) => { setPlace(e.state ?? {}); setProblem('') }
+    const move = (e: PopStateEvent) => { setPlace(e.state ?? {}); setProblem(''); setFresh(undefined) }
     addEventListener('popstate', move)
     return () => removeEventListener('popstate', move)
   }, [])
@@ -80,34 +85,69 @@ export function App() {
     }
   }, [learn])
 
-  useEffect(() => {
-    if (recorded === undefined) return
-    if (recorded >= MAX_SECONDS) return void finish()
-    const t = setTimeout(() => setRecorded(recorded + 1), 1000)
-    return () => clearTimeout(t)
-  }, [recorded])
-
+  /** What was heard so far, kept as a note once every sentence has its meaning. */
+  const settle = async (l: Live) => { await l.settled(); return l.note() }
   const start = async () => {
     setProblem('')
-    try { recording.current = await record(); setRecorded(0) } catch { setProblem(new Problem('mic').message) }
+    setHeard(undefined)
+    const begin = () => new Live(({ samples, ...n }) => setHeard((was) => ({ ...n, audio: wav(samples), kept: was?.id === n.id ? was.kept : [] })), (e) => setProblem(why(e)))
+    live.current = begin()
+    try {
+      const mic = await listen((sound) => {
+        // A long talk becomes several notes, so it can stay open as long as you like.
+        if (live.current!.length > FULL) { const full = live.current!; live.current = begin(); void settle(full).then((n) => n && put(n)) }
+        live.current!.add(sound)
+      })
+      setListening({ mic })
+      go({ live: true })
+    } catch { setProblem(new Problem('mic').message) }
   }
   const finish = async () => {
-    const r = recording.current!
-    setRecorded(undefined)
-    await learn(() => r.stop())
+    listening!.mic.stop()
+    setListening(undefined)
+    setBusy('Working out the words')
+    const n = await settle(live.current!)
+    setBusy(undefined)
+    if (!n) { setProblem(new Problem('quiet').message); return history.back() }
+    put({ ...n, kept: heardNow.current?.id === n.id ? heardNow.current.kept : [] })
+    history.replaceState({ note: n.id }, '')
+    setPlace({ note: n.id })
   }
+  const heardNow = useRef(heard)
+  heardNow.current = heard
+  // Going back while it listens stops the microphone, and keeps what was said.
+  useEffect(() => {
+    if (!listening || place.live) return
+    listening.mic.stop()
+    setListening(undefined)
+    void settle(live.current!).then((n) => n && put({ ...n, kept: heardNow.current?.id === n.id ? heardNow.current.kept : [] }))
+  }, [place])
 
   if (busy) return <div className="screen wait" role="status"><p>{busy}</p></div>
   if (!notes) return null
+
+  if (place.live && listening) {
+    const toast = problem && <p className="toast" role="alert">{problem}</p>
+    const toggleKept = (n: Note, first: number) => ({ ...n, kept: n.kept.includes(first) ? n.kept.filter((k) => k !== first) : [...n.kept, first] })
+    if (heard) return <><NoteScreen note={heard} live={finish} back={() => history.back()} keep={(first) => setHeard(toggleKept(heard, first))} relearn={() => {}} reply={() => {}} remove={() => {}} />{toast}</>
+    return (
+      <div className="screen">
+        <main className="say"><h1>Go on, I’m listening.</h1><p className="note">What they say shows up here, line by line. Tap a word while they talk. Silence isn’t kept.</p></main>
+        <footer className="dock"><Ear done={finish} /></footer>
+        {toast}
+      </div>
+    )
+  }
+  if (place.paste) return <PasteScreen back={() => history.back()} done={(n) => { put(n); setFresh(n.id); history.replaceState({ note: n.id }, ''); setPlace({ note: n.id }) }} />
 
   const note = notes.find((n) => n.id === place.note)
   if (note && place.reply) return <SayScreen key={place.reply.text} reply={place.reply} language={note.language} back={() => history.back()} />
   if (note) {
     return (
       <>
-        <NoteScreen note={note} back={() => (history.state ? history.back() : setPlace({}))}
+        <NoteScreen note={note} play={fresh === note.id} back={() => (history.state ? history.back() : setPlace({}))}
           keep={(first) => put({ ...note, kept: note.kept.includes(first) ? note.kept.filter((k) => k !== first) : [...note.kept, first] })}
-          relearn={(language) => learn(() => new Blob([note.audio]), { id: note.id, sample: note.sample, language })}
+          relearn={(language) => learn(() => new Blob([note.audio]), { id: note.id, sample: note.sample, pasted: note.pasted, language })}
           reply={(reply) => go({ note: note.id, reply })}
           remove={() => { setNotes(notes.filter((n) => n.id !== note.id)); void remove(note.id); history.back() }} />
         {problem && <p className="toast" role="alert">{problem}</p>}
@@ -116,30 +156,23 @@ export function App() {
   }
 
   const kept = notes.flatMap((n) => n.lines.flatMap((l) => l.units).filter((u) => n.kept.includes(u.from)).map((u) => ({ n, u })))
-  const recordingNow = recorded !== undefined
   return (
     <div className="screen home">
       <main>
         <h1>Dobara</h1>
-        <p>Add a voice note, or record someone near you. Tap any word to hear it again and see what it means.</p>
+        <p>Add a voice note, paste a message, or let it listen while someone talks. Tap any word to hear it again and see what it means.</p>
         <div className="actions">
-          {recordingNow ? (
-            <>
-              <button className="main stop" onClick={finish}>Done, <span className="num">{clock(recorded)}</span></button>
-              <button className="plain" onClick={() => { recording.current?.cancel(); setRecorded(undefined) }}>Cancel</button>
-            </>
-          ) : (
-            <>
               <label className="main">Choose a voice note
                 <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void learn(() => f) }} />
               </label>
-              <button className="main quiet" onClick={start}>Record someone</button>
-              <p className="note">Ask before you record.</p>
-            </>
-          )}
+              <div className="pair">
+                <button className="main quiet" onClick={start}>Keep listening</button>
+                <button className="main quiet" onClick={() => go({ paste: true })}>Paste text</button>
+              </div>
+              <p className="note">Ask before you listen in.</p>
           {problem && <p className="note" role="alert">{problem}</p>}
         </div>
-        {!recordingNow && notes.every((n) => n.sample) && (
+        {notes.every((n) => n.sample) && (
           <section>
             {!notes.length && <p className="note">{howTo(navigator.userAgent)}</p>}
             <label className="plain pick">Try a sample
@@ -153,11 +186,11 @@ export function App() {
         )}
         {notes.length > 0 && (
           <section>
-            <h2>Voice notes</h2>
+            <h2>Saved</h2>
             <ul>{notes.map((n) => (
               <li key={n.id}><button className="row to" onClick={() => go({ note: n.id })}>
                 <span>{n.lines[0].english || n.lines[0].units.map((u) => u.roman).join(' ')}</span>
-                <span className="note">{n.sample ? 'Sample, a computer voice. ' : ''}{languageName(n.language)}, <span className="num">{clock(Math.round(n.seconds))}</span></span>
+                <span className="note">{n.sample ? 'Sample, a computer voice. ' : n.pasted ? 'Pasted, a computer voice. ' : ''}{languageName(n.language)}, <span className="num">{clock(Math.round(n.seconds))}</span></span>
                 <Next size={16} />
               </button></li>
             ))}</ul>
@@ -185,4 +218,6 @@ function Kept({ note, unit }: { note: Note; unit: Unit }) {
   return <li><button className="row" onClick={hear}><span>{unit.roman}</span>{open && unit.meaning && <span className="note">{unit.meaning}</span>}</button></li>
 }
 
+/** Seconds of talk after which a new note starts. */
+const FULL = 95
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

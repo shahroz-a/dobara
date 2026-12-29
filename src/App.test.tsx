@@ -8,13 +8,18 @@ vi.mock('./audio', async (real) => ({
   ...(await real<object>()),
   decode: async (b: Blob) => { if (b.type === 'text/plain') throw new Error(); return new Float32Array(16000 * 3) },
   cut: (_: ArrayBuffer, from: number, to: number) => ({ from, to }),
-  player: { play: (piece: { from: number; to: number }, rate?: number) => { played.push([piece.from, piece.to, rate]) }, stop: () => {} },
+  player: { play: (piece: { from: number; to: number }, rate?: number) => { played.push([piece.from, piece.to, rate]) }, stop: () => {}, ready: () => {} },
   record: () => next(),
 }))
+/** Stands in for the microphone: the test says when someone has spoken. */
+let speak: (sound: Float32Array) => void
+let closed = 0
+vi.mock('./live', async (real) => ({ ...(await real<object>()), listen: async (piece: typeof speak) => { if (!mic) throw new Error(); speak = piece; return { stop: () => { closed++ } } } }))
+let mic = true
 const { App } = await import('./App')
 const { howTo } = await import('./howTo')
 const { Landing } = await import('./Landing')
-const { timedBy } = await import('./landing.data')
+const { timedBy } = await import('./audio')
 
 const lesson = {
   lines: [{ english: 'Have you eaten?', units: [{ from: 0, to: 0, roman: 'annam', meaning: 'rice, a meal' }, { from: 1, to: 1, roman: 'tinnava', meaning: 'did you eat' }] }],
@@ -104,7 +109,7 @@ it('offers a sample in a language you pick, until there is a real note', async (
   screen.getByLabelText('Try a sample')
   fireEvent.change(screen.getByLabelText('Choose a voice note'), { target: { files: [new File(['x'], 'note.opus')] } })
   fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
-  await screen.findByText('Voice notes')
+  await screen.findByText('Saved')
   expect(screen.queryByLabelText('Try a sample')).toBeNull()
 })
 it('says plainly what went wrong', async () => {
@@ -114,9 +119,58 @@ it('says plainly what went wrong', async () => {
   cleanup()
   await add('text/plain')
   await screen.findByText(/That file didn’t open/)
-  next = async () => { throw new Error() }
-  fireEvent.click(screen.getByRole('button', { name: 'Record someone' }))
+  mic = false
+  fireEvent.click(screen.getByRole('button', { name: 'Keep listening' }))
   await screen.findByText(/needs the microphone/)
+  mic = true
+})
+it('reads a pasted message out loud, with its own words', async () => {
+  const asked: unknown[] = []
+  answers['/api/read'] = () => Response.json({ language: 'te-IN', text: 'అన్నం తిన్నావా ?', audio: btoa('a') })
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => { if (url === '/api/read') asked.push(JSON.parse(init.body as string)); return answers[url.split('?')[0]]() })
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Paste text' }))
+  fireEvent.change(await screen.findByLabelText('Text to read out loud'), { target: { value: 'annam tinnava?' } })
+  fireEvent.change(screen.getByLabelText('Language to read it in'), { target: { value: 'te-IN' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Read it out loud' }))
+  await screen.findByRole('button', { name: 'annam' })
+  expect(asked).toEqual([{ text: 'annam tinnava?', language: 'te-IN' }])
+  expect(played).toEqual([[0, 3, 1]])
+  fireEvent.click(screen.getByRole('button', { name: 'annam' }))
+  expect(played.at(-1)![0]).toBeCloseTo(0.44)
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  await screen.findByText(/Pasted, a computer voice/)
+})
+it('shows each line while someone talks, and keeps them when you are done', async () => {
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep listening' }))
+  await screen.findByText('Go on, I’m listening.')
+  speak(new Float32Array(16000 * 2))
+  fireEvent.click(await screen.findByRole('button', { name: 'annam' }))
+  screen.getByText('rice, a meal')
+  fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+  speak(new Float32Array(16000 * 2))
+  await vi.waitFor(() => expect(screen.getAllByText('Have you eaten?')).toHaveLength(2))
+  // The second sentence sits after the first, in the words and in the sound.
+  fireEvent.click(screen.getAllByRole('button', { name: 'annam' })[1])
+  expect(played.at(-1)![0]).toBeCloseTo(2.74)
+  expect(screen.queryByText('Say something back')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+  await screen.findByText('Say something back')
+  expect(closed).toBe(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  await screen.findByText('Words you kept')
+})
+it('stops listening when you go back, and keeps what was said', async () => {
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep listening' }))
+  await screen.findByText('Go on, I’m listening.')
+  speak(new Float32Array(16000 * 2))
+  await screen.findByRole('button', { name: 'annam' })
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  await screen.findByText('Saved')
+  expect(closed).toBe(2)
 })
 it('tells each phone how to get a note out of WhatsApp', () => {
   expect(howTo('iPhone')).toMatch(/Save to Files/)

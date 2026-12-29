@@ -34,6 +34,8 @@ export const WHO: Record<string, string> = { 'kn-IN': 'a landlord', 'mr-IN': 'a 
 /** How a try went: whether they'd understand, which words of the reply didn't come through, and what was heard in Latin letters. */
 export interface Check { ok: boolean; missed: number[]; heard: string }
 
+/** Longest message we read out, in letters. */
+export const MAX_LETTERS = 600
 /** Longest note we take, and the longest piece Sarvam takes in one go. */
 export const MAX_SECONDS = 120
 export const PIECE_SECONDS = 28
