@@ -92,7 +92,7 @@
 
 /* One word, coming back further apart each time. */
 .landing .again { display: grid; grid-template-columns: 62px 1fr 62px 2fr 62px 3.5fr 62px; margin: 0 }
-.again li { display: grid; justify-items: center; row-gap: 12px; min-width: 0 }
+.again li { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 12px; min-width: 0 }
 .again li:nth-child(2) { grid-column: 3 } .again li:nth-child(3) { grid-column: 5 } .again li:nth-child(4) { grid-column: 7 }
 .again li:nth-child(n+5) { display: none }
 .again li > .note { white-space: nowrap }
