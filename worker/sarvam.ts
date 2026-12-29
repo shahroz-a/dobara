@@ -1,5 +1,5 @@
 import { LANGUAGES, canSpeak, type Check, type Heard, type Lesson, type Reply, type Word } from '../src/types'
-import { LINES_SCHEMA, REPLIES_SCHEMA, REPLY_SCHEMA, linesPrompt, lumped, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift } from './learn'
+import { LINES_SCHEMA, REPLIES_SCHEMA, REPLY_SCHEMA, linesPrompt, lumped, numbered, parse, parts, readLines, readReplies, readReply, repliesPrompt, replyPrompt, shift, spoken } from './learn'
 
 export interface SarvamEnv {
   SARVAM_API_KEY?: string
@@ -42,10 +42,10 @@ export class Sarvam {
     return { language: language || body.language_code || 'hi-IN', words: timed(body.words?.length ? body.words : (body.transcript ?? '').split(/\s+/).map((text) => ({ text })), (wav.size - 44) / 32000) }
   }
 
-  private async ask(system: string, user: string, name: string, schema: object, size: number) {
+  private async ask(system: string, user: string, name: string, schema: object, size: number, think: 'low' | null = null) {
     const messages = [{ role: 'system', content: system }, { role: 'user', content: user }]
     const go = async (format: object) => {
-      const res = await this.post('/v1/chat/completions', JSON.stringify({ model: 'sarvam-105b', messages, temperature: 0.2, max_tokens: size, reasoning_effort: null, response_format: format }), 45000)
+      const res = await this.post('/v1/chat/completions', JSON.stringify({ model: 'sarvam-105b', messages, temperature: 0.2, max_tokens: size, reasoning_effort: think, response_format: format }), 45000)
       const body = await res.json<{ choices: { message: { content: string } }[] }>()
       return parse(body.choices[0].message.content)
     }
@@ -60,13 +60,12 @@ export class Sarvam {
 
   /** Sarvam 105B: what each word means here, and what you could say back. */
   async teach({ language, words }: Heard): Promise<Lesson> {
-    const note = words.map((w) => w.text).join(' ')
     const lost: unknown[] = []
     const all = parts(words)
     const [lines, replies] = await Promise.all([
       Promise.all(all.map(async ([a, b]) => {
         const some = words.slice(a, b).map((w) => w.text)
-        const go = (more = '') => this.ask(linesPrompt(language), some.map((w, i) => `${i}: ${w}`).join('\n') + more, 'lines', LINES_SCHEMA, 4096)
+        const go = (more = '') => this.ask(linesPrompt(language), numbered(words.slice(a, b)) + more, 'lines', LINES_SCHEMA, 4096)
         try {
           let { lines } = await go()
           // Asked for words, it sometimes hands back whole sentences. One firmer ask puts that right.
@@ -75,7 +74,7 @@ export class Sarvam {
         } catch (e) { lost.push(e); return shift(readLines([], some), a) }
       })),
       // The note is still worth learning from if no reply comes.
-      this.ask(repliesPrompt(language), note, 'replies', REPLIES_SCHEMA, 700).then((r) => readReplies(r.replies)).catch((e) => { console.error(String(e)); return [] }),
+      this.ask(repliesPrompt(language), spoken(words), 'replies', REPLIES_SCHEMA, 3000, 'low').then((r) => readReplies(r.replies)).catch((e) => { console.error(String(e)); return [] }),
     ])
     // One lost part of a long note can still be heard and tapped, just without its meaning.
     if (lost.length === all.length) throw lost[0]

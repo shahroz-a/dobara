@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { lumped, parts, readLines, readReplies, shift } from './learn'
+import { lumped, numbered, parts, readLines, readReplies, shift, spoken } from './learn'
 import { timed } from './sarvam'
 
 const words = ['a', 'b', 'c', 'd', 'e']
@@ -37,4 +37,9 @@ it('never leaves a whole sentence as one tap', () => {
   expect(readLines(lump, words)[0].units.map((u) => u.roman)).toEqual(['v', 'w', 'x', 'y', 'z'])
   expect(lumped([{ units: [unit(0, 2)] }, {}])).toBe(0)
   expect(lumped(null)).toBe(0)
+})
+it('shows the model where the speaker paused', () => {
+  const said = [{ text: 'a', start: 0, end: 0.5 }, { text: 'b', start: 0.6, end: 1 }, { text: 'c', start: 1.6, end: 2 }]
+  expect(numbered(said)).toBe('0: a\n1: b\n(pause)\n2: c')
+  expect(spoken(said)).toBe('a b / c')
 })
