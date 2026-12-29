@@ -101,3 +101,13 @@ it('sends the demo a piece at a time', async () => {
   expect(await get('bytes=-3')).toEqual([206, 'bytes 7-9/10', '789'])
   expect(await get('bytes=20-')).toEqual([416, 'bytes */10', ''])
 })
+
+it('makes the front page note once, then keeps it', async () => {
+  const e = env()
+  const get = () => (worker.fetch as (r: Request, e: never) => Promise<Response>)(new Request('https://app.test/api/front'), e)
+  const first = await (await get()).json()
+  expect(first).toEqual({ words: [{ text: 'అన్నం', start: 0.1, end: 0.5 }], audio: btoa('RIFF') })
+  const asked = sent.length
+  expect(await (await get()).json()).toEqual(first)
+  expect(sent).toHaveLength(asked)
+})

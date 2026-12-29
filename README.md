@@ -1,6 +1,6 @@
 # Dobara
 
-*Dobara* means "again". It teaches you your family's language from the voice notes they already send you.
+*Dobara* means "again". It helps you learn the language wherever you are, from what the people around you really say: your landlord, a neighbour, a friend, your family.
 
 **Try it:** https://resolution.shahroz.workers.dev
 
@@ -10,13 +10,13 @@ Built for the Sarvam Year-End Hackathon, in the **Learn a New Skill** track.
 
 ## Why
 
-Many of us follow what our parents or grandparents say, but can't answer in their language. Language apps teach strangers' sentences in a stranger's voice. The best lesson is already in your WhatsApp: the people you want to talk to, saying what they really say to you.
+Move from Delhi to Bengaluru and your landlord speaks Kannada. Move to Pune and it's Marathi. You catch a word or two, nod, and miss that there's no water tomorrow. It's the same with a friend's Tamil, or your own mother's language. Language apps teach strangers' sentences in a stranger's voice. The best lesson is what was just said to you, by someone you'll meet again.
 
 ## How it works
 
-1. **Add a voice note.** Pick the file, record one, or on Android share it straight from WhatsApp.
+1. **Add a voice note.** Pick the file, record someone near you once they say it's fine, or on Android share it straight from WhatsApp.
 2. **Tap a word.** You hear that moment of *their* recording again, as said or slowly, with what it means there. Read it in Latin letters or in their script.
-3. **Say something back.** Pick one of three replies, or write your own in any language. Hear it, say it, and find out whether they'd understand you. If not, you see which word to fix, and tapping it says it again.
+3. **Say something back.** Pick one of three replies that suit who's speaking, or write your own in any language. Hear it, say it, and find out whether they'd understand you. If not, you see which word to fix, and tapping it says it again.
 4. **Send it in your own voice,** back to WhatsApp.
 
 Words you keep wait on the app's first screen with the meaning hidden, each still in the voice that said it.
@@ -28,10 +28,10 @@ Words you keep wait on the app's first screen with the meaning hidden, each stil
 | **Saaras v4** | Finds the language, writes the words down, and times each one, which is what makes a word tappable. It also hears your reply. |
 | **Sarvam 105B** | Explains each word as it is used in that sentence, puts the sentences in English, and writes replies a learner can say. |
 | **Bulbul** | Says a reply so you know how it sounds, in 11 languages. |
-| **Prism** | Decides whether your family would understand what you said, and which words didn't come through. |
+| **Prism** | Decides whether they'd understand what you said, and which words didn't come through. |
 | **Transliterate** | Writes what it heard you say in Latin letters, so you can read your own slip. |
 
-Voice notes can be in any language Saaras hears, 23 in all. No voice note at hand? There is a sample in 10 languages, read by Bulbul and marked as a computer voice.
+Voice notes can be in any language Saaras hears, 23 in all. No voice note at hand? There is a sample in 10 languages, from a landlord in Kannada to a friend in Tamil, read by Bulbul and marked as a computer voice.
 
 ## Privacy
 

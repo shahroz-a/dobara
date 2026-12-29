@@ -1,3 +1,19 @@
+/* Black on white: a face, the sound it makes, and the word it becomes. */
+.speaking { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 84px) 1fr; align-items: center; column-gap: 14px; margin-top: 44px; border-bottom: 1.5px solid var(--label) }
+.speaking svg { display: block; width: 100%; overflow: visible }
+.speaking .lines-in { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.speaking .jaw { transform-origin: 112px 142px; animation: talk 1.1s ease-in-out both }
+.speaking .sound rect { transform-origin: 0 40px; animation: sound 1.25s ease-in-out both }
+.speaking p { display: grid; gap: 3px; min-width: 0 }
+.speaking p span { animation: arrive .5s ease-out .75s both }
+.speaking .there { font-size: clamp(1.9rem, 9vw, 2.6rem); line-height: 1.3; font-weight: 600; white-space: nowrap }
+.speaking p .roman { animation-delay: 1.4s }
+.speaking p .note { animation-delay: .1s }
+@keyframes talk { 0%, 100% { transform: rotate(0) } 18% { transform: rotate(8deg) } 36% { transform: rotate(1deg) } 58% { transform: rotate(7deg) } 78% { transform: rotate(2deg) } }
+@keyframes sound { 0% { transform: scaleY(.06); opacity: 0 } 35% { transform: none; opacity: 1 } 60% { transform: scaleY(.45); opacity: 1 } 78% { transform: scaleY(.8); opacity: 1 } 100% { transform: scaleY(.1); opacity: .25 } }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px) } }
+@media (prefers-reduced-motion: reduce) { .speaking * { animation: none !important } }
+
 /* The landing page. What it says on the left, the thing itself on the right; on a phone, one after the other. */
 .landing { max-width: 1120px; margin: 0 auto; padding: 0 var(--edge) }
 .landing a { color: inherit; text-decoration: none }
@@ -39,6 +55,8 @@
 .tries .key { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 132px; padding: 0 18px 0 14px }
 .outcome { min-height: 92px; padding-top: 24px }
 .outcome .note { padding-top: 4px }
+
+.landing .who { display: flex; gap: 8px; padding-bottom: 14px }
 
 .tongues { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px }
 .tongues .row { border-bottom-color: var(--line) }

@@ -21,12 +21,15 @@ export const LANGUAGES: Record<string, string> = {
 }
 export const languageName = (code: string) => LANGUAGES[code] ?? 'their language'
 
-/** Bulbul speaks these. In the others you still hear the family's own voice, just no example. */
+/** Bulbul speaks these. In the others you still hear them, just no example. */
 const SPOKEN = ['hi-IN', 'bn-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od-IN', 'pa-IN', 'ta-IN', 'te-IN', 'gu-IN', 'en-IN']
 export const canSpeak = (code: string) => SPOKEN.includes(code)
 
 /** Languages with a sample to try. */
 export const SAMPLED = SPOKEN.filter((code) => code !== 'en-IN').sort((a, b) => LANGUAGES[a].localeCompare(LANGUAGES[b]))
+
+/** Who is speaking in a sample. Family, unless it says otherwise. */
+export const WHO: Record<string, string> = { 'kn-IN': 'a landlord', 'mr-IN': 'a neighbour', 'ta-IN': 'a friend' }
 
 /** How a try went: whether they'd understand, which words of the reply didn't come through, and what was heard in Latin letters. */
 export interface Check { ok: boolean; missed: number[]; heard: string }

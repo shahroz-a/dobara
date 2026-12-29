@@ -9,19 +9,24 @@ export interface Env extends SarvamEnv {
   CALLS_PER_PERSON: string
 }
 
-/** Samples a visitor can try. Bulbul reads them; they are nobody's real voice notes, and the app says so. */
+/** Samples a visitor can try: a landlord in Kannada, a neighbour in Marathi, a friend in Tamil, family in the rest. Bulbul reads them; they are nobody's real voice notes, and the app says so. */
 const SAMPLES: Record<string, string> = {
   'hi-IN': 'बेटा, कैसे हो? खाना खाया? दिवाली पर घर कब आ रहे हो? तुम्हारी पसंद की खीर बनाऊँगी। अपना ध्यान रखना।',
   'bn-IN': 'সোনা, কেমন আছ? ভাত খেয়েছ? পুজোয় বাড়ি কবে আসছ? তোমার জন্য পায়েস বানাব। সাবধানে থেকো।',
-  'kn-IN': 'ಕಂದಾ, ಹೇಗಿದ್ದೀಯಾ? ಊಟ ಆಯ್ತಾ? ಹಬ್ಬಕ್ಕೆ ಮನೆಗೆ ಯಾವಾಗ ಬರ್ತೀಯಾ? ನಿನಗೆ ಇಷ್ಟವಾದ ಹೋಳಿಗೆ ಮಾಡ್ತೀನಿ. ಹುಷಾರಾಗಿರು.',
+  'kn-IN': 'ನಮಸ್ಕಾರ. ನಾಳೆ ಬೆಳಿಗ್ಗೆ ನೀರು ಬರಲ್ಲ. ಇವತ್ತು ರಾತ್ರಿ ನೀರು ತುಂಬಿಸಿಕೊಳ್ಳಿ. ಬಾಡಿಗೆ ಯಾವಾಗ ಕೊಡ್ತೀರಾ?',
   'ml-IN': 'മോനേ, സുഖമാണോ? ഭക്ഷണം കഴിച്ചോ? ഓണത്തിന് വീട്ടിൽ എപ്പോഴാ വരുന്നത്? നിനക്ക് ഇഷ്ടമുള്ള പായസം ഉണ്ടാക്കാം. ആരോഗ്യം നോക്കണേ.',
-  'mr-IN': 'बाळा, कसा आहेस? जेवलास का? गणपतीला घरी कधी येतोस? तुझ्या आवडीचे मोदक बनवते. काळजी घे.',
+  'mr-IN': 'नमस्कार, मी शेजारून बोलतेय. तुमचं पार्सल माझ्याकडे आहे. संध्याकाळी घरी असाल का? येऊन घेऊन जा.',
   'od-IN': 'ପୁଅ, କେମିତି ଅଛୁ? ଖାଇଲୁ କି? ରଜରେ ଘରକୁ କେବେ ଆସୁଛୁ? ତୋ ପାଇଁ ପୋଡ଼ପିଠା କରିବି। ଭଲରେ ରହିବୁ।',
   'pa-IN': 'ਪੁੱਤ, ਕੀ ਹਾਲ ਹੈ? ਰੋਟੀ ਖਾ ਲਈ? ਤੂੰ ਲੋਹੜੀ ਤੇ ਘਰ ਕਦੋਂ ਆਵੇਂਗਾ? ਤੇਰੇ ਲਈ ਸਾਗ ਬਣਾਵਾਂਗੀ। ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖੀਂ।',
-  'ta-IN': 'கண்ணா, எப்படி இருக்க? சாப்பிட்டியா? பொங்கலுக்கு வீட்டுக்கு எப்போ வர்ற? உனக்குப் பிடிச்ச பாயசம் செய்யறேன். உடம்ப பாத்துக்கோ.',
+  'ta-IN': 'டேய், எங்க இருக்க? நாங்க எல்லாரும் கடைல இருக்கோம். உனக்கும் காபி சொல்லிட்டேன். சீக்கிரம் வா.',
   'te-IN': 'కన్నా, ఎలా ఉన్నావు? అన్నం తిన్నావా? పండక్కి ఇంటికి ఎప్పుడు వస్తున్నావు? నీకు ఇష్టమైన పులిహోర చేస్తాను. జాగ్రత్తగా ఉండు.',
   'gu-IN': 'બેટા, કેમ છે? જમી લીધું? ઉત્તરાયણ પર ઘરે ક્યારે આવે છે? તને ભાવતું ઊંધિયું બનાવીશ. તારું ધ્યાન રાખજે.',
 }
+
+const VOICES: Record<string, string> = { 'kn-IN': 'gokul', 'ta-IN': 'vijay' }
+const read = (sarvam: Sarvam, code: string) => sarvam.speak(SAMPLES[code], code, VOICES[code])
+/** The note on the front page. It is made once and kept, so a visit there costs nothing. A new text makes a new one. */
+const FRONT = 'kn-IN'
 
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 const language = (v: unknown) => { if (typeof v !== 'string' || !Object.hasOwn(LANGUAGES, v)) throw new Bad('language'); return v }
@@ -33,9 +38,14 @@ export default {
     if (url.pathname === '/api/ready') return Response.json({ ready: Boolean(env.SARVAM_API_KEY?.trim()) }, { headers: { 'cache-control': 'no-store' } })
     if (url.pathname === '/demo.mp4') return part(request, await env.ASSETS.fetch(new Request(url, { method: request.method })))
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
-    if (request.method !== 'POST') return problem(405, 'wrong')
+    const front = url.pathname === '/api/front' && request.method === 'GET'
+    if (front) {
+      const kept = await env.METER.getByName('all').front(SAMPLES[FRONT])
+      if (kept) return Response.json(kept, { headers: { 'cache-control': 'public, max-age=3600' } })
+    }
+    if (!front && request.method !== 'POST') return problem(405, 'wrong')
     // Other sites can't spend our credits.
-    if (request.headers.get('origin') !== url.origin) return problem(403, 'wrong')
+    if (!front && request.headers.get('origin') !== url.origin) return problem(403, 'wrong')
     if (!env.SARVAM_API_KEY?.trim()) return problem(503, 'off')
     if (Number(request.headers.get('content-length')) > 2_000_000) return problem(413, 'long')
 
@@ -45,6 +55,13 @@ export default {
     const sarvam = new Sarvam(env)
     try {
       switch (url.pathname) {
+        case '/api/front': {
+          const wav = await read(sarvam, FRONT)
+          const { words } = await sarvam.hear(new Blob([wav as Uint8Array<ArrayBuffer>], { type: 'audio/wav' }), FRONT)
+          const made = { words, audio: base64(wav) }
+          await env.METER.getByName('all').front(SAMPLES[FRONT], made)
+          return Response.json(made)
+        }
         case '/api/hear': {
           const known = url.searchParams.get('language')
           return Response.json(await sarvam.hear(new Blob([await request.arrayBuffer()], { type: 'audio/wav' }), known ? language(known) : undefined))
@@ -75,7 +92,7 @@ export default {
         case '/api/sample': {
           const code = url.searchParams.get('language') ?? ''
           if (!Object.hasOwn(SAMPLES, code)) throw new Bad('language')
-          return sound(await sarvam.speak(SAMPLES[code], code))
+          return sound(await read(sarvam, code))
         }
         default: return problem(404, 'wrong')
       }
@@ -90,6 +107,12 @@ export default {
 } satisfies ExportedHandler<Env>
 
 const problem = (status: number, reason: string) => Response.json({ reason }, { status })
+const base64 = (bytes: Uint8Array) => {
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(out)
+}
+interface Front { words: Word[]; audio: string }
 const sound = (wav: Uint8Array) => new Response(wav, { headers: { 'content-type': 'audio/wav' } })
 
 /** iPhones only play a video that can be sent a piece at a time, and static files here always come whole. */
@@ -108,7 +131,7 @@ async function part(request: Request, whole: Response) {
   return new Response(file.slice(from, to + 1), { status: 206, headers })
 }
 
-/** Counts calls per day, in total and per address, so the credits can't be drained. */
+/** Counts calls per day, in total and per address, so the credits can't be drained. Also keeps the front page's note. */
 export class Meter extends DurableObject<Env> {
   async allow(who: string, total: number, each: number) {
     const day = new Date().toISOString().slice(0, 10)
@@ -122,5 +145,12 @@ export class Meter extends DurableObject<Env> {
     count.by[key] = (count.by[key] ?? 0) + 1
     await this.ctx.storage.put('count', count)
     return true
+  }
+
+  /** The front page's note, kept beside the text it was made from. */
+  async front(text: string, made?: Front): Promise<Front | undefined> {
+    if (made) await this.ctx.storage.put('front', { text, made })
+    const kept = await this.ctx.storage.get<{ text: string; made: Front }>('front')
+    return kept?.text === text ? kept.made : undefined
   }
 }

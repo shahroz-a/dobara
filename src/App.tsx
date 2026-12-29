@@ -6,7 +6,7 @@ import { Down, Next } from './icons'
 import { NoteScreen } from './Note'
 import { SayScreen } from './Say'
 import { all, remove, save, type Note } from './store'
-import { MAX_SECONDS, SAMPLED, languageName, type Reply, type Unit } from './types'
+import { MAX_SECONDS, SAMPLED, WHO, languageName, type Reply, type Unit } from './types'
 
 /** Where you are lives in the browser's history, so the phone's own back gesture works. */
 type Place = { note?: number; reply?: Reply }
@@ -121,7 +121,7 @@ export function App() {
     <div className="screen home">
       <main>
         <h1>Dobara</h1>
-        <p>Add a voice note from family. Tap any word to hear them say it again.</p>
+        <p>Add a voice note, or record someone near you. Tap any word to hear it again and see what it means.</p>
         <div className="actions">
           {recordingNow ? (
             <>
@@ -133,7 +133,8 @@ export function App() {
               <label className="main">Choose a voice note
                 <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void learn(() => f) }} />
               </label>
-              <button className="main quiet" onClick={start}>Record one</button>
+              <button className="main quiet" onClick={start}>Record someone</button>
+              <p className="note">Ask before you record.</p>
             </>
           )}
           {problem && <p className="note" role="alert">{problem}</p>}
@@ -144,7 +145,7 @@ export function App() {
             <label className="plain pick">Try a sample
               <select aria-label="Try a sample" value="" onChange={(e) => open(notes, e.target.value)}>
                 <option value="" disabled>Choose a language</option>
-                {SAMPLED.map((code) => <option key={code} value={code}>{languageName(code)}</option>)}
+                {SAMPLED.map((code) => <option key={code} value={code}>{languageName(code)}, {WHO[code] ?? 'family'}</option>)}
               </select>
               <Down size={16} />
             </label>

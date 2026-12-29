@@ -14,6 +14,7 @@ vi.mock('./audio', async (real) => ({
 const { App } = await import('./App')
 const { howTo } = await import('./howTo')
 const { Landing } = await import('./Landing')
+const { timedBy } = await import('./landing.data')
 
 const lesson = {
   lines: [{ english: 'Have you eaten?', units: [{ from: 0, to: 0, roman: 'annam', meaning: 'rice, a meal' }, { from: 1, to: 1, roman: 'tinnava', meaning: 'did you eat' }] }],
@@ -114,7 +115,7 @@ it('says plainly what went wrong', async () => {
   await add('text/plain')
   await screen.findByText(/That file didn’t open/)
   next = async () => { throw new Error() }
-  fireEvent.click(screen.getByRole('button', { name: 'Record one' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Record someone' }))
   await screen.findByText(/needs the microphone/)
 })
 it('tells each phone how to get a note out of WhatsApp', () => {
@@ -131,8 +132,13 @@ it('opens the sample the landing page asked for', async () => {
 })
 
 it('shows what it does before you open it', async () => {
-  vi.stubGlobal('fetch', async () => new Response('a'))
+  const words = Array.from({ length: 12 }, (_, i) => ({ text: 'x', start: i, end: i + 0.8 }))
+  vi.stubGlobal('fetch', async (url: string) => (url === '/api/front' ? Response.json({ words, audio: btoa('a') }) : new Response('a')))
   render(<Landing />)
+  screen.getByText('water')
+  fireEvent.click(screen.getByRole('button', { name: 'baadige' }))
+  await vi.waitFor(() => expect(played.at(-1)![0]).toBeCloseTo(8.94))
+  fireEvent.click(screen.getByRole('button', { name: 'Mother' }))
   screen.getByText('a round sweet')
   fireEvent.click(screen.getByRole('button', { name: 'ghar' }))
   screen.getByText('home')
@@ -144,4 +150,10 @@ it('shows what it does before you open it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Second try' }))
   screen.getByText('They’d understand you')
   expect(screen.getByRole('link', { name: /Tamil/ }).getAttribute('href')).toBe('/app?try=ta-IN')
+})
+
+it('shares the note out when Sarvam hears a different number of words', () => {
+  const w = (text: string, start = 0, end = 0) => ({ text, start, end })
+  expect(timedBy([w('ab'), w('ab')], [w('abab', 1, 3)])).toEqual([w('ab', 1, 2), w('ab', 2, 3)])
+  expect(timedBy([w('a')], [w('b', 1, 2)])).toEqual([w('a', 1, 2)])
 })

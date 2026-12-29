@@ -84,7 +84,7 @@ export class Sarvam {
     return reply
   }
 
-  /** Prism: would the family understand what you said, and which words didn't come through? Probabilities, not marks out of ten. */
+  /** Prism: would they understand what you said, and which words didn't come through? Probabilities, not marks out of ten. */
   async understood(code: string, meant: string, said: string): Promise<Check> {
     const words = meant.split(' ').slice(0, 30)
     const question = (instructions: string, yes: string, no: string) => ({ type: 'noul', instructions, criteria: { true: yes, false: no } })
@@ -92,7 +92,7 @@ export class Sarvam {
       model: 'sarvam-prism',
       state: { language: LANGUAGES[code], meant_to_say: meant, heard: said },
       questions: {
-        same: question('A learner tried to say a sentence. From what was heard, would a family member understand the same meaning?',
+        same: question('A learner tried to say a sentence. From what was heard, would someone who speaks the language understand the same meaning?',
           'The meaning comes through, small slips and spelling aside', 'Words that carry the meaning are missing or changed'),
         ...Object.fromEntries(words.map((w, i) => [`word${i}`, question(`Word ${i + 1} of the sentence is "${w}". Is it in what was heard?`,
           'It is there, allowing for accent, spelling and how words join', 'It is missing, or a different word was said')])),
@@ -114,16 +114,16 @@ export class Sarvam {
   }
 
   /** Bulbul: how it should sound. */
-  async speak(text: string, language: string): Promise<Uint8Array> {
+  async speak(text: string, language: string, voice = 'kavitha'): Promise<Uint8Array> {
     const say = async (model: string, speaker: string) => {
       const res = await this.post('/text-to-speech', JSON.stringify({ text, language_code: language, model, speaker, pace: 0.9, output_audio_codec: 'wav', speech_sample_rate: 24000 }), 30000)
       const { audios } = await res.json<{ audios: string[] }>()
       return Uint8Array.from(atob(audios[0]), (c) => c.charCodeAt(0))
     }
-    if (!this.env.VOICE_MODEL) return say('bulbul:v3', 'kavitha')
+    if (!this.env.VOICE_MODEL) return say('bulbul:v3', voice)
     try { return await say(this.env.VOICE_MODEL, this.env.VOICE_SPEAKER || 'kavitha') } catch (e) {
       console.error(String(e))
-      return say('bulbul:v3', 'kavitha')
+      return say('bulbul:v3', voice)
     }
   }
 }
