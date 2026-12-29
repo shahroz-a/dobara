@@ -78,7 +78,7 @@
 .landing > footer { padding: 112px 0 calc(var(--bottom) + 8px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px }
 .landing > footer a { color: inherit }
 .landing > footer a:hover { color: var(--label) }
-.by { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding-block: 12px }
+.landing > footer .by { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding-block: 12px }
 .social { display: flex; margin-inline: -13px }
 .social a { display: grid; place-items: center; width: 44px; height: 44px }
 
