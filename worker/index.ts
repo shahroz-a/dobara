@@ -37,6 +37,10 @@ export default {
     const url = new URL(request.url)
     if (url.pathname === '/api/ready') return Response.json({ ready: Boolean(env.SARVAM_API_KEY?.trim()) }, { headers: { 'cache-control': 'no-store' } })
     if (url.pathname === '/demo.mp4') return part(request, await env.ASSETS.fetch(new Request(url, { method: request.method })))
+    if (url.pathname === '/bulbul-v3-kannada.wav') {
+      const kept = await env.METER.getByName('all').front(SAMPLES[FRONT])
+      return kept ? part(request, sound(Uint8Array.from(atob(kept.audio), (c) => c.charCodeAt(0)))) : problem(404, 'wrong')
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     const front = url.pathname === '/api/front' && request.method === 'GET'
     if (front) {
