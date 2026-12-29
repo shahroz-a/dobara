@@ -107,7 +107,7 @@ export function Landing() {
                 <button className="main quiet" onClick={() => { setRound(round + 1); setSwiped(false) }}>Go again</button>
               </div>
             ) : <Deck key={round} faces={faces} quiet done={() => setSwiped(true)} />}
-            <p className="note">Words from a landlord in Bengaluru, in Kannada. A sample, in a computer voice.</p>
+            <p className="note">Swipe right if you know it, left if you don’t. A landlord’s Kannada, in a computer voice.</p>
           </div>
         </section>
 
